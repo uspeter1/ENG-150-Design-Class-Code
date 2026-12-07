@@ -39,24 +39,29 @@ python ws_client.py send status     # test it
 - **Port:** the Bluetooth COM number can change after you re-pair. Only one program can hold
   the port, so close the Arduino Serial Monitor first.
 
-## Using the dashboard from a phone (access point)
+## Using the dashboard from a phone (Bluetooth access point)
 
-The bridge also serves the dashboard over HTTPS, so you can drive and tune from a phone at
-the track while the laptop holds the Bluetooth link:
+The bridge also serves the dashboard over HTTPS. That lets you drive and tune from a phone
+at the track while the laptop holds the Bluetooth link to the car. The phone and laptop
+connect over Bluetooth too, so you don't need Wi-Fi:
 
-1. Turn on the phone's **hotspot**. Connect the laptop to it. Phone and laptop are now on
-   the same network.
-2. Start the bridge. It prints one line per network address, for example
-   `Full dashboard: https://172.20.10.3:8766/dashboard`. Use the hotspot address.
-3. Open that link on the phone. Accept the certificate warning once: the certificate is
+1. On the phone, turn on **Bluetooth tethering** (Android: Hotspot & tethering) or
+   **Personal Hotspot** (iPhone).
+2. Pair the phone with the laptop. Then, in Windows, open **Control Panel -> Devices and
+   Printers**, right-click the phone, and choose **Connect using -> Access point**.
+3. Start the bridge (or restart it, if it was already running). It prints a line for each
+   network address, such as `Full dashboard: https://192.168.44.12:8766/dashboard`. Use the
+   address on the phone's Bluetooth network.
+4. Open that link on the phone. Accept the certificate warning once: the certificate is
    self-signed, made by the bridge.
-4. Choose *Connect via: Bluetooth bridge* and press Connect. The address
+5. Choose *Connect via: Bluetooth bridge* and press Connect. The address
    (`wss://<laptop IP>:8767`) is filled in for you.
 
 If the page won't load, allow Python through the Windows firewall for private networks
-(Windows usually asks the first time the bridge starts). If you join a new network, restart
-the bridge: it remakes the certificate to cover the new address. Because the page is served
-over HTTPS, the dashboard's camera recording also works on the phone.
+(Windows usually asks the first time the bridge starts). Start the bridge after the access
+point is connected, because the certificate only covers the addresses that existed when
+the bridge started. Because the page is served over HTTPS, the dashboard's camera recording
+also works on the phone.
 
 ## Using Claude
 
