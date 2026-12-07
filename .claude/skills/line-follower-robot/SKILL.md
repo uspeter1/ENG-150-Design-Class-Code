@@ -134,11 +134,12 @@ The current code spins toward the last-seen side at full power when the line is 
 - **Bars** (4 or more sensors on at once): full-width marks. The car drives straight across
   them. They are the checkpoints for track memory (`bars` per lap, default 5). At speed it may
   count more bars than are painted, because crossings count too.
-- **Diamond:** the line splits into two and rejoins. The default `diamond left` follows the
-  **left** branch as soon as two separate lines appear while the car is centered. After the
-  split lasts `diamond confirm` ms (default 30), it keeps preferring the left line for 2 s.
-  Splits met mid-curve are ignored. `diamond on` = drive straight through instead. `off` =
-  plain PID.
+- **Diamond:** the line splits into two and rejoins. **Default is `diamond off`**: plain PID
+  through it, which was fastest on our track. `diamond left` follows the left branch when two
+  lines appear while the car is centered, and keeps preferring the left line for 2 s. On our
+  car it false-triggered about 6 times a lap on wide readings (`###..`), and the laps got
+  slower. If `log` shows `diamond:` above 1 per lap, it is false-triggering. `diamond on`
+  drives straight through instead.
 - **Curves:** the `curve` option assumes U-shaped curves, where a car turning one way keeps
   turning that way. If the student's track has S-bends, try `curve off`.
 

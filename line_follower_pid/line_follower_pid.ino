@@ -450,14 +450,14 @@ const unsigned long RECOVER_MAX_MS = 1200;
 // the track is entering the diamond: the car drives straight, with no steering, until it sees
 // one normal narrow line again (and for at least DIAMOND_MIN_MS). Losing the line inside the
 // diamond is ignored too. Gives up after DIAMOND_MAX_MS. Not used inside a curve.
-// 'diamond on|off' (default on, RAM only).
+// 'diamond on|off' (RAM only). Default at power-up: OFF (plain PID through the diamond - fastest on our track).
 bool diamondOn = false;   // old mode: drive straight through ('diamond on')
-// Diamond, left mode ('diamond left', the default): two separate lines that appear while the car
+// Diamond, left mode ('diamond left', off by default - it false-triggered on wide readings): two separate lines that appear while the car
 // is CENTERED are followed on the LEFT line at once. If they last diamondConfirmMs it is the
 // diamond, and for DIA_ZONE_MS the car then steers on the LEFT line whenever it sees two (in and
 // out), even off-center. A crossing line splits the sensors only for a moment, and one met in a curve (line
 // already off-center) never counts.
-bool diamondLeft = true;
+bool diamondLeft = false;  // off at power-up; 'diamond left' turns it on
 uint8_t diamondConfirmMs = 30;                  // 'diamond confirm <ms>'
 const unsigned long DIA_ZONE_MS = 2000;
 unsigned long diaSplitSinceMs = 0, diaZoneStartMs = 0, diaHintMs = 0;
