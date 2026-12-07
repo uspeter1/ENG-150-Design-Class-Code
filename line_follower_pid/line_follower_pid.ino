@@ -22,6 +22,11 @@
     "straight" run (the switch still works too, for standalone use with no
     computer or phone at all); "stop" always stops.
 
+  Brown-out resume: a switch countdown writes a "running" tag to EEPROM. If the power
+    sags so far that the Nano resets mid-run (a BROWN-OUT, not a power-off), the car
+    continues at once (max 3 times per run). "log" shows the last reset cause and how
+    many brown-outs happened since "log clear".
+
   Run log (for runs with the USB cable unplugged):
     Every run longer than 1 s is summarized and written to EEPROM when it ends:
     duration, why it stopped, average / worst error, wobble rate, line-lost
@@ -914,6 +919,20 @@ struct RunLog {
 static_assert(MAP_ADDR + sizeof(TrackMap) <= LOG_ADDR, "map overlaps the run log");
 static_assert(LOG_ADDR + sizeof(RunLog) <= 1024, "run log does not fit in EEPROM");
 
+// ---------------- Resume after a brown-out ----------------
+// A switch countdown writes a "running" tag to EEPROM (written then, never while driving).
+// Every normal end of the run, or a cancelled countdown, clears it. If the Nano resets with
+// the tag still set AND the chip says the reset was a BROWN-OUT (power sagged, not switched
+// off), the run continues at once. Power-on, the reset button, or opening the USB port
+// never resume. At most RESUME_MAX resumes per run, so a sagging battery can't loop forever.
+const int     RESUME_ADDR = 1000;      // [0] tag, [1] brown-out count, [2] last reset cause (MCUSR)
+const uint8_t RESUME_TAG  = 0xA0;      // tag = RESUME_TAG + resumes so far; 0 = not running
+const uint8_t RESUME_MAX  = 3;
+static_assert(LOG_ADDR + sizeof(RunLog) <= RESUME_ADDR, "run log overlaps the resume tag");
+uint8_t resetCause = 0;                // MCUSR at power-up
+void printResetInfo();
+void setRunTag(bool on) { EEPROM.update(RESUME_ADDR, on ? RESUME_TAG : 0); }
+
 RunLog lg;
 unsigned long lgStartMs = 0, lgNextMs = 0, lgStepMs = 100;
 uint32_t lgSumAbs = 0, lgSteps = 0;
@@ -995,7 +1014,7 @@ void endRunLog() {
 void runLogTick() {
   static bool was = false;
   if (running && !was) startRunLog();
-  if (!running && was) endRunLog();
+  if (!running && was) { endRunLog(); setRunTag(false); }   // the run ended normally: no resume
   was = running;
   if (running) logSample();
 }
@@ -1241,8 +1260,8 @@ void handleCommand(char *line) {
     printStatus();
   } else if (!strcmp(cmd, "log")) {
     if (busy()) return;
-    if (!strcmp(arg, "clear")) { uint16_t z = 0; EEPROM.put(LOG_ADDR, z); Serial.println(F("Run log cleared.")); }
-    else printRunLog();
+    if (!strcmp(arg, "clear")) { uint16_t z = 0; EEPROM.put(LOG_ADDR, z); EEPROM.update(RESUME_ADDR + 1, 0); Serial.println(F("Run log cleared.")); }
+    else { printRunLog(); printResetInfo(); }
   } else if (!strcmp(cmd, "bootmode")) {
     if (!strcmp(arg, "off")) cfg.bootMode = 0;
     else if (!strcmp(arg, "mem")) cfg.bootMode = 1;
@@ -1396,10 +1415,13 @@ void pollSwitch() {
       Serial.println(F("SWITCH - STOPPED"));
     } else if (countingDown) {
       countingDown = false;
+      setRunTag(false);
       Serial.println(F("Countdown cancelled."));
     } else if (cfg.startDelay == 0) {
+      setRunTag(true);
       startSwitchRun();
     } else {
+      setRunTag(true);                          // written now, during the countdown, not while driving
       countingDown = true;
       countdownMs = millis();
       Serial.print(F("SWITCH - starting in ")); Serial.print(cfg.startDelay);
@@ -1416,6 +1438,7 @@ void pollSwitch() {
 
 // ---------------- Arduino entry points ----------------
 void setup() {
+  resetCause = MCUSR; MCUSR = 0;             // why the chip reset (read before anything else)
   pinMode(SWITCH_PIN, INPUT_PULLUP);
   pinMode(LED_BUILTIN, OUTPUT);
   pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
@@ -1443,6 +1466,32 @@ void setup() {
   } else if (cfg.bootMode == 1) {
     Serial.println(F("Boot mode wants a saved map but there is none - plain PID."));
   }
+
+  // Resume after a brown-out (see RESUME_ADDR)
+  bool brownout = (resetCause & _BV(BORF)) && !(resetCause & _BV(PORF));
+  EEPROM.update(RESUME_ADDR + 2, resetCause);
+  if (brownout) { uint8_t n = EEPROM.read(RESUME_ADDR + 1); if (n < 255) EEPROM.update(RESUME_ADDR + 1, n + 1); }
+  uint8_t tag = EEPROM.read(RESUME_ADDR);
+  if (tag >= RESUME_TAG && tag < RESUME_TAG + RESUME_MAX && brownout) {
+    EEPROM.update(RESUME_ADDR, tag + 1);
+    Serial.println(F("BROWN-OUT during a run - resuming"));
+    startSwitchRun();                        // no countdown: it was already running
+  } else if (tag != 0) {
+    setRunTag(false);
+    if (brownout) Serial.println(F("BROWN-OUT - too many resumes, staying stopped"));
+  }
+}
+
+void printResetInfo() {
+  uint8_t c = EEPROM.read(RESUME_ADDR + 2);
+  Serial.print(F("last reset: "));
+  if (c & _BV(BORF) && !(c & _BV(PORF))) Serial.print(F("BROWN-OUT"));
+  else if (c & _BV(PORF)) Serial.print(F("power-on"));
+  else if (c & _BV(EXTRF)) Serial.print(F("reset pin/USB"));
+  else if (c & _BV(WDRF)) Serial.print(F("watchdog"));
+  else Serial.print(F("unknown"));
+  Serial.print(F(" (MCUSR ")); Serial.print(c, HEX);
+  Serial.print(F(")  brown-outs: ")); Serial.println(EEPROM.read(RESUME_ADDR + 1));
 }
 
 void loop() {
