@@ -35,12 +35,13 @@ lower with `speed 125`, `kp 0.125`, `kd 0.001`, `trim 0`. Then put it on a strai
 **Run switch** (a switch between D7 and GND):
 - **Close it:** the car counts down (`delay`, default 5 s) while the LED blinks fast, so you
   have time to unplug USB and put it down. Then it drives, and the LED stays on.
-- **Open it:** this cancels the countdown, or stops the car.
+- **Open it:** this cancels the countdown, or stops the car. That includes a run started
+  with `go`.
 - If the switch is already closed at power-up, the car does **not** start. Open it, then
   close it.
 
 You can also type `go` and `stop` over USB or Bluetooth (from the dashboard), which works
-whatever position the switch is in. The car stops by itself if it loses the line for 1.5 s
+whatever position the switch is in. `go` starts the car immediately, with no countdown. The car stops by itself if it loses the line for 1.5 s
 or is picked up. After a run, `log` shows a summary: time, why it stopped, and how well it
 tracked. Power the Nano from the battery as well, not just USB, or it turns off when you
 unplug the cable.
