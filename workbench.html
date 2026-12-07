@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Line Follower Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eaf4fc;
+  --band: #d6eafa;
+  --surface: #ffffff;
+  --tint: #f3f9fe;
+  --ink: #12283c;
+  --muted: #526b80;
+  --line: #c9dded;
+  --accent: #1a73c4;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcecfa;
+  --good: #17784a;
+  --warn: #8f5600;
+  --bad: #b42d2d;
+  --good-bg: #e0f3e8;
+  --warn-bg: #fcf0d6;
+  --bad-bg: #fbe4e2;
+  --info-bg: #dcecfa;
+  --disp: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1080px; margin: 0 auto; padding: 18px 16px 12px; }
+nav.jump { position: sticky; top: 0; z-index: 5; background: var(--band); border-bottom: 1px solid var(--line); }
+nav.jump div { max-width: 1080px; margin: 0 auto; padding: 8px 16px; display: flex; gap: 6px; flex-wrap: wrap; }
+nav.jump a { color: var(--ink); text-decoration: none; font: 500 14px var(--sans); padding: 5px 14px; border-radius: 99px; border: 1px solid transparent; }
+nav.jump a:hover { background: var(--surface); border-color: var(--line); }
+nav.jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 18px 16px 56px; display: grid; gap: 16px; }
+.wrap > * { min-width: 0; }
+h1 { font: 600 28px/1.15 var(--disp); margin: 0 0 4px; letter-spacing: 0.01em; color: var(--ink); }
+h2 { font: 600 18px/1.25 var(--disp); margin: 0 0 8px; text-wrap: balance; }
+h3 { font: 600 13px/1.2 var(--sans); margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+p { margin: 0 0 8px; }
+.sub { color: var(--muted); max-width: 72ch; margin: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.section { display: grid; gap: 16px; }
+.sechead { background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.sechead h2 { font-size: 22px; margin: 0 0 2px; }
+.sechead p { margin: 0; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two > * { min-width: 0; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+textarea { width: 100%; min-height: 140px; resize: vertical; font: 13px/1.45 var(--mono); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+textarea:focus, input:focus, button:focus-visible, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.status { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 20px; }
+.status.err { color: var(--bad); }
+button { font: 500 13px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); background: var(--tint); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.primary:hover { background: #155fa3; }
+button.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+button:disabled { opacity: .5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.next { border-left-width: 6px; }
+.next.good { border-left-color: var(--good); }
+.next.warn { border-left-color: var(--warn); }
+.next.bad  { border-left-color: var(--bad); }
+.next.info { border-left-color: var(--accent); }
+.chip { display: inline-block; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.07em; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
+.chip.good { background: var(--good-bg); color: var(--good); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad  { background: var(--bad-bg);  color: var(--bad); }
+.chip.info { background: var(--info-bg); color: var(--accent); }
+.cmds { display: grid; gap: 6px; margin: 10px 0 8px; }
+.cmd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmd code { font: 500 14px var(--mono); background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.cmd .tag { font-size: 12px; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.92em; background: var(--tint); border-radius: 4px; padding: 1px 5px; }
+.note { color: var(--muted); font-size: 13px; }
+dl.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px 16px; margin: 0; }
+dl.facts div { min-width: 0; }
+dl.facts dt { font-size: 12px; color: var(--muted); }
+dl.facts dd { margin: 0; font: 500 18px/1.3 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+dl.facts dd small { font: 400 12px var(--sans); color: var(--muted); }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+input[type=number], input[type=text] { width: 100%; font: 500 15px var(--mono); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+input[type=text] { flex: 1; min-width: 120px; font-size: 14px; }
+select { font: 500 13px var(--sans); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
+.inl { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--muted); }
+.inl select, .inl input[type=number] { width: auto; }
+.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.fields.two-f { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 420px) { .fields { grid-template-columns: 1fr 1fr; } }
+.big { font: 600 34px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.formula { font: 13px/1.5 var(--mono); color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+.chart-wrap { overflow-x: auto; }
+svg.chart { width: 100%; min-width: 420px; height: auto; display: block; }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .zero { stroke: var(--muted); stroke-width: 1; }
+svg .trace { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+svg .area { fill: var(--accent); opacity: 0.14; }
+svg .lbl { fill: var(--muted); font: 11px var(--mono); }
+svg .end { fill: var(--accent); }
+.tablewrap { overflow-x: auto; }
+#cam-local-box { margin: 8px 0 12px; max-width: 360px; }
+#cam-local { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #0b0f14; border-radius: 8px; display: block; }
+@media (max-width: 480px) { #cam-local-box { max-width: 100%; } }
+.runbtn { font-size: 17px; padding: 10px 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2), th:last-child, td:last-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; background: var(--tint); }
+td.num { font-family: var(--mono); }
+td.note { white-space: normal; text-align: left; }
+tr.best td { background: var(--accent-soft); }
+.zn-out { display: grid; gap: 8px; margin-top: 8px; }
+ol.stages { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; }
+.stage { padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; color: var(--muted); background: var(--surface); }
+.stage.cur { border-color: var(--accent); color: var(--ink); font-weight: 600; background: var(--accent-soft); }
+.stage.done { color: var(--good); }
+.stage.done::after { content: " \00B7  done"; }
+button.stage { font: inherit; font-size: 13px; }
+.verdict { border: 1px solid var(--line); border-left-width: 6px; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; background: var(--tint); }
+.verdict.good { border-left-color: var(--good); }
+.verdict.warn { border-left-color: var(--warn); }
+.verdict.bad  { border-left-color: var(--bad); }
+.verdict.info { border-left-color: var(--accent); }
+.verdict h2 { margin-bottom: 4px; }
+ol.steps { margin: 6px 0 10px; padding-left: 20px; }
+ol.steps li { margin-bottom: 4px; }
+.startform { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0; }
+.startform.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) { .startform, .startform.three { grid-template-columns: 1fr 1fr; } }
+.final { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.final div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--tint); }
+.final b { display: block; font: 500 12px var(--sans); color: var(--muted); }
+.final span { font: 600 20px var(--mono); }
+.strip { border: 1px dashed var(--line); border-radius: 6px; padding: 10px 12px; margin: 12px 0 4px; }
+.strip .fields { grid-template-columns: repeat(4, 1fr); margin: 6px 0 8px; }
+@media (max-width: 560px) { .strip .fields { grid-template-columns: 1fr 1fr; } }
+/* track times */
+.tt-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.tt-tile { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--tint); }
+.tt-tile b { display: block; font: 500 12px var(--sans); color: var(--muted); }
+.tt-tile span { font: 600 24px var(--mono); font-variant-numeric: tabular-nums; }
+.tt-tile.best { background: var(--accent-soft); border-color: var(--accent); }
+.tt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.tt-grid > * { min-width: 0; }
+@media (max-width: 760px) { .tt-grid { grid-template-columns: 1fr; } }
+.tt-list { max-height: 210px; overflow-y: auto; }
+.tt-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
+.tt-add > div { flex: 1; min-width: 130px; }
+.tt-add > button { flex: 1 1 100%; }
+/* car dashboard */
+.sendbtn, .sendall { display: none; }
+body.connected .sendbtn, body.connected .sendall { display: inline-block; }
+button.sendbtn, button.sendall { border-color: var(--accent); color: var(--accent); }
+button.sendall.primary { color: var(--accent-ink); }
+[hidden] { display: none !important; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 12px 0; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--tint); }
+.tile b { display: block; font: 500 12px var(--sans); color: var(--muted); }
+.tile span { font: 600 18px var(--mono); font-variant-numeric: tabular-nums; }
+.tile.edit { padding: 4px 10px; cursor: text; }
+.tile.edit input.tile-input { width: 100%; border: none; background: none; padding: 0; font: 600 18px var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tile.edit input.tile-input:focus { outline: none; }
+.tile.edit:focus-within { border-color: var(--accent); background: var(--surface); }
+.sensbox { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; align-items: center; margin: 4px 0 12px; }
+@media (max-width: 640px) { .sensbox { grid-template-columns: 1fr; } }
+.sens { display: flex; gap: 10px; align-items: flex-start; margin: 0; }
+.sens span { display: grid; justify-items: center; gap: 2px; }
+.sens i { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--muted); display: block; background: var(--surface); }
+.sens i.on { background: var(--accent); border-color: var(--accent); }
+.sens em { font: 500 11px var(--mono); color: var(--muted); font-style: normal; }
+.sens.dim { opacity: .45; }
+.sinfo { font-size: 13px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-top: 2px; }
+.sinfo b { font: 600 15px var(--mono); color: var(--ink); }
+svg.gauge, svg.hist { width: 100%; height: auto; display: block; }
+svg .gtrack { fill: var(--tint); stroke: var(--line); }
+svg .gmid { stroke: var(--muted); stroke-width: 1; }
+svg .gmark { fill: var(--accent); }
+svg .hline { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.dpad { display: grid; grid-template-columns: repeat(3, 64px); grid-auto-rows: 44px; gap: 6px; }
+.dpad button { padding: 0; font-size: 18px; touch-action: none; user-select: none; }
+.motor { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.setters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.setters > div { display: flex; gap: 6px; align-items: end; }
+.setters > div > div { flex: 1; min-width: 0; }
+.term { background: var(--tint); color: var(--ink); font: 12.5px/1.45 var(--mono); border: 1px solid var(--line); border-radius: 6px; height: 220px; overflow-y: auto; padding: 8px 10px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term .tx { color: var(--accent); }
+.term .err { color: var(--bad); }
+.term div { min-height: 1em; }
+.runlog-entry { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: var(--tint); }
+.runlog-entry details { margin-top: 4px; }
+.runlog-entry summary { cursor: pointer; }
+.runlog-media { margin-top: 8px; }
+.runlog-stills { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 4px; }
+.runlog-stills img { height: 90px; border-radius: 6px; flex: none; }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 99px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 10; }
+.toast.show { opacity: 1; }
+dialog.runpop { width: min(480px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; background: var(--surface); color: var(--ink); }
+dialog.runpop::backdrop { background: rgba(18, 40, 60, .5); }
+.rp-head { display: flex; align-items: center; gap: 10px; }
+.rp-head h3 { flex: 1; }
+button.rp-x { font-size: 22px; line-height: 1; padding: 4px 12px; }
+.rp-time { font: 600 34px/1.2 var(--mono); font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+.rp-cam { margin-bottom: 10px; }
+button.rp-eye { display: inline-flex; align-items: center; gap: 6px; }
+button.rp-eye svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.rp-eye[aria-pressed=false] .eye-open, button.rp-eye[aria-pressed=true] .eye-off { display: none; }
+button.rp-eye[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+#rp-video { width: 100%; max-height: 38dvh; object-fit: cover; background: #0b0f14; border-radius: 8px; display: block; margin-top: 8px; }
+.rp-sens { justify-content: space-between; margin-bottom: 8px; }
+.rp-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 12px; }
+.rp-nums div { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--tint); min-width: 0; }
+.rp-nums b { display: block; font: 500 11px var(--sans); color: var(--muted); }
+.rp-nums span { font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .rp-nums { grid-template-columns: 1fr 1fr; } }
+.rp-ctl { display: flex; gap: 8px; }
+.rp-ctl button { flex: 1; font-size: 16px; padding: 12px; }
+.rp-verdict { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+.dials { display: grid; gap: 8px; margin: 8px 0; }
+.dial-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.dial-row input[type=number] { width: auto; }
+.dial { align-items: flex-start; color: var(--text, inherit); }
+.dial .note { display: block; font-size: 12px; }
+/* phone-width: bigger tap targets, tighter padding so panels use the full screen */
+@media (max-width: 480px) {
+  .wrap { padding-left: 12px; padding-right: 12px; gap: 12px; }
+  .panel, .sechead { padding: 12px; }
+  nav.jump div { padding: 6px 12px; }
+  nav.jump a { padding: 8px 14px; font-size: 13px; }
+  h1 { font-size: 23px; }
+  .sechead h2 { font-size: 19px; }
+  button { padding: 9px 14px; font-size: 14px; }
+  button.stage { padding: 6px 12px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  input[type=number], input[type=text], select { font-size: 16px; padding: 9px 10px; }
+  .inl { font-size: 14px; }
+  .runbtn { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <h1>Line Follower Workbench</h1>
+  <p class="sub">Track times, the car's USB connection, wheel balancing and PID tuning, in four parts you can scroll between. Wheel balancing and PID tuning each keep their own logs.</p>
+</div></header>
+<nav class="jump" aria-label="Page sections"><div>
+  <a href="#times">Track times</a><a href="#car">Car</a><a href="#wheels">1. Wheel balancing</a><a href="#pid">2. PID tuning</a><a href="#data">Saved data</a>
+</div></nav>
+<div class="wrap">
+
+  <section class="panel" id="times" aria-labelledby="tt-h">
+    <div class="row" style="justify-content:space-between"><h3 id="tt-h" style="margin:0">Track times</h3>
+      <label class="inl"><input type="checkbox" id="tt-auto" checked> Add finished runs automatically</label></div>
+    <div class="tt-tiles" id="tt-tiles"></div>
+    <div class="tt-grid">
+      <div><div class="tablewrap tt-list"><table id="tt-table"></table></div>
+        <div class="tt-add">
+          <div><label for="tt-time">Time (seconds, or 1:05.2)</label><input type="text" id="tt-time" placeholder="12.4" autocomplete="off"></div>
+          <div><label for="tt-label">Note</label><input type="text" id="tt-label" placeholder="speed 90, new kd" autocomplete="off"></div>
+          <button type="button" class="primary" id="tt-addbtn">Add time</button>
+        </div>
+      </div>
+      <div><div class="chart-wrap" id="tt-chart"></div>
+        <div class="row" style="margin-top:8px"><button type="button" id="tt-copy">Copy table</button><button type="button" id="tt-clear">Clear times</button></div>
+        <p class="note" style="margin-top:8px">A run counts as a track time when it ends by <code>stop</code> (or the switch, if still wired) without losing the line, so stop the car at the finish. Lap times from map runs arrive by themselves while connected. Saved in this browser only.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="car" aria-labelledby="conn-h">
+    <div class="row" style="justify-content:space-between">
+      <h3 id="conn-h" style="margin:0">Car connection</h3>
+      <span class="chip info" id="conn-chip" style="margin:0">Not connected</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="inl">Connect via <select id="c-mode" style="width:auto">
+        <option value="usb" selected>USB (direct)</option>
+        <option value="bridge">Bluetooth bridge</option>
+      </select></label>
+      <label class="inl" id="c-url-wrap" hidden style="flex:1 1 220px">Bridge URL <input type="text" id="c-url" value="ws://localhost:8765"></label>
+      <label class="inl" id="c-baud-wrap">Baud <select id="c-baud" style="width:auto"><option value="9600" selected>9600</option><option value="115200">115200</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="primary" id="c-connect">Connect to car</button>
+      <button type="button" id="c-disconnect" hidden>Disconnect</button>
+      <label class="inl"><input type="checkbox" id="c-auto" checked> After a re-plug, read the log and use it in the section I was last working in</label>
+    </div>
+    <p class="note" id="c-bridge-help" hidden>The bridge is a small program (<code>bridge/bridge.py</code>) that owns the car's Bluetooth serial port and lets this page and other tools talk to it at the same time. Start it first (<code>python bridge.py</code>), then press Connect. Opening it does not reset the car.</p>
+    <p class="note" id="c-note" style="margin-top:8px"></p>
+    <div id="dash" hidden>
+      <div class="tiles" id="tiles"></div>
+      <div class="row" style="margin:10px 0">
+        <button type="button" class="primary runbtn" id="run-toggle">Start run</button>
+        <span class="note" id="run-help">Sends go/stop straight to the car over Bluetooth - this is what the physical switch used to do, so you can leave it disconnected.</span>
+      </div>
+      <div class="row">
+        <label class="inl">Straight test, no sensors (s) <input id="dl-str" type="number" step="0.5" min="0.5" max="5" value="2"></label>
+        <button type="button" data-dnum="str">Arm, then Start run</button>
+      </div>
+      <h3 style="margin:14px 0 6px">Sensors, live</h3>
+      <div class="sensbox">
+        <div class="sens" id="sens" aria-label="Sensor readings, left to right"><span><i></i><em>1 L</em></span><span><i></i><em>2</em></span><span><i></i><em>3 C</em></span><span><i></i><em>4</em></span><span><i></i><em>5 R</em></span></div>
+        <div>
+          <div class="sinfo"><span>on the line: <b id="s-count">-</b></span><span>error: <b id="s-err">-</b></span><span id="s-note"></span><label class="inl"><input type="checkbox" id="c-live" checked> Live</label></div>
+          <svg class="gauge" id="s-gauge" viewBox="0 0 400 24" role="img" aria-label="Where the line is under the car"><rect class="gtrack" x="5" y="6" width="390" height="12" rx="6"/><line class="gmid" x1="200" x2="200" y1="3" y2="21"/><circle class="gmark" id="s-mark" cx="200" cy="12" r="8" opacity="0"/></svg>
+          <svg class="hist" id="s-hist" viewBox="0 0 400 60" role="img" aria-label="Line position over the last few seconds"><line class="gmid" x1="0" x2="400" y1="30" y2="30"/><polyline class="hline" id="s-line" points=""/></svg>
+        </div>
+      </div>
+      <p class="note">These sensors are on or off (the line is under them or not). Error runs from -2000 (line at the far left) to +2000 (far right). Slide the car by hand to see them change.</p>
+      <h3 style="margin:14px 0 6px">Camera</h3>
+      <p class="note" style="margin-top:0" id="cam-help">For runs you can't describe in words - point this device's camera at the car. While "Record this run" is on, every run gets timestamped stills (and a video, if the browser can record one) saved for Claude, alongside the sensor/motor telemetry every run already gets regardless of the camera. Nothing streams live, nothing is sent anywhere but the bridge. Only works on a page served from the bridge (https://.../dashboard), not a local file.</p>
+      <div class="row">
+        <button type="button" id="cam-enable">Enable camera</button>
+        <label class="inl"><input type="checkbox" id="cam-record" checked> Record this run (for Claude)</label>
+      </div>
+      <div id="cam-local-box" hidden><video id="cam-local" autoplay muted playsinline></video></div>
+      <div class="row" id="quick">
+        <button type="button" data-q="status">status</button>
+        <button type="button" data-q="log">log</button>
+        <button type="button" data-q="save">save</button>
+        <button type="button" data-q="load">load</button>
+        <button type="button" data-q="help">help</button>
+        <button type="button" data-q="split on">split on</button>
+        <button type="button" data-q="split off">split off</button>
+        <button type="button" data-q="tele on">tele on</button>
+        <button type="button" data-q="tele off">tele off</button>
+        <button type="button" data-q="go">go</button>
+        <button type="button" class="danger" data-q="stop">stop</button>
+      </div>
+      <h3 style="margin:14px 0 6px">Dials</h3>
+      <p class="note" style="margin-top:0">These steering rules live in the car's memory only, so the car forgets them when it restarts (every time you connect). Tick the box below to have the page send them again each time.</p>
+      <div class="dials" id="dials">
+        <div class="dial-row"><label class="inl dial"><input type="checkbox" data-dial="curve" checked> Curve memory <span class="note">remembers the turn direction near side lines</span></label></div>
+        <div class="dial-row">
+          <label class="inl dial"><input type="checkbox" data-dial="diamond" checked> Diamond: go straight <span class="note">through a split in the line</span></label>
+          <label class="inl">after bar # (0 = anywhere) <input id="dl-after" type="number" step="1" min="0" max="20" value="0"></label>
+          <button type="button" data-dnum="after">Set</button>
+          <label class="inl">early trigger, ms (0 = off) <input id="dl-dia" type="number" step="50" min="0" max="2000" value="400"></label>
+          <button type="button" data-dnum="dia">Set</button>
+        </div>
+        <div class="dial-row"><label class="inl dial"><input type="checkbox" data-dial="patch" checked> Side-line window <span class="note">ignore the extra black next to the line</span></label></div>
+        <div class="dial-row"><label class="inl dial"><input type="checkbox" data-dial="split" checked> Split lines <span class="note">follow one side when sensors fire at both ends</span></label></div>
+        <div class="dial-row"><label class="inl dial"><input type="checkbox" data-dial="steer" checked> Slow the inside wheel only <span class="note">off: one wheel speeds up, one slows</span></label></div>
+        <div class="dial-row">
+          <span class="note">Line lost:</span>
+          <label class="inl">stop after, ms <input id="dl-lost" type="number" step="100" min="200" max="5000" value="1500"></label>
+          <label class="inl">count as lost after, ms <input id="dl-grace" type="number" step="10" min="0" max="1000" value="150"></label>
+          <button type="button" data-dnum="lost">Set</button>
+          <span class="note">"count as lost after" only changes what the log calls lost, so short flicker doesn't fail a run.</span>
+        </div>
+      </div>
+      <div class="row"><label class="inl"><input type="checkbox" id="dl-auto" checked> Send these dials again every time the car restarts</label><button type="button" id="dl-now">Send all now</button></div>
+      <h3 style="margin:14px 0 6px">Track memory</h3>
+      <div class="tiles" id="mtiles"></div>
+      <div class="row" id="memrow">
+        <button type="button" class="primary" id="m-learn">learn</button>
+        <label class="inl">laps <input type="number" id="m-laps" min="1" max="20" step="1" value="3" style="width:64px"></label>
+        <button type="button" data-q="memrun">memrun</button>
+        <button type="button" data-q="mem off">mem off</button>
+        <button type="button" data-q="map">map</button>
+        <button type="button" data-q="savemap">savemap</button>
+        <button type="button" data-q="loadmap">loadmap</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="note">At power-up:</span>
+        <button type="button" data-q="bootmode off">off</button>
+        <button type="button" data-q="bootmode learn">learn</button>
+        <button type="button" data-q="bootmode mem">use map</button>
+        <span class="note">(then save)</span>
+      </div>
+      <p class="note" id="m-help">How it works: place the car before the first bar, send learn, then press "Start run" above. It drives the laps at speed and records the map. Always start from the same spot. Set bars (in the tiles above) to the number of cross bars in one lap first. The map saves itself when the car stops after training.</p>
+      <h3 style="margin:14px 0 6px">Motor test</h3>
+      <div class="motor">
+        <div class="dpad" id="dpad" role="group" aria-label="Drive the car">
+          <button type="button" data-drive="1,0" title="Left wheel only (forward)">L&#9650;</button>
+          <button type="button" data-drive="1,1" title="Forward">&#9650;</button>
+          <button type="button" data-drive="0,1" title="Right wheel only (forward)">R&#9650;</button>
+          <button type="button" data-drive="-1,1" title="Spin left">&#8630;</button>
+          <button type="button" class="danger" id="dp-stop" title="Stop">&#9632;</button>
+          <button type="button" data-drive="1,-1" title="Spin right">&#8631;</button>
+          <button type="button" data-drive="-1,0" title="Left wheel only (back)">L&#9660;</button>
+          <button type="button" data-drive="-1,-1" title="Back">&#9660;</button>
+          <button type="button" data-drive="0,-1" title="Right wheel only (back)">R&#9660;</button>
+        </div>
+        <div style="min-width:200px;flex:1">
+          <label for="dp-pwm">Power <b id="dp-pwm-v" style="font-family:var(--mono)">120</b> of 255</label>
+          <input type="range" id="dp-pwm" min="40" max="255" step="5" value="120" style="width:100%">
+          <label class="inl" style="margin-top:8px"><input type="checkbox" id="dp-hold" checked> Hold a button to keep driving (it stops when you let go)</label>
+          <label class="inl" style="margin-top:4px"><input type="checkbox" id="dp-keys"> Arrow keys also drive (spacebar stops)</label>
+          <p class="note" style="margin-top:8px">Sends <code>drive L R ms</code>. A single click moves the wheels for 0.4 s, then they stop by themselves, so a dropped cable can't leave them running. Lift the car or keep the USB cable slack. It needs the newest sketch.</p>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="d-cmd" placeholder="type any command, press Enter" aria-label="Command to send" autocomplete="off" spellcheck="false">
+        <button type="button" id="d-send">Send</button>
+        <button type="button" id="d-clear">Clear screen</button>
+      </div>
+      <div class="term" id="term" role="log" aria-label="Car output"></div>
+      <h3 style="margin:18px 0 6px">Full logs</h3>
+      <p class="note" style="margin-top:0">Every run gets its own log entry, newest first (up to the last 50). Telemetry (timestamped sensor mask, error, correction, left/right motor PWM, every ~100 ms) is captured automatically for every run - turns itself on the first time it's needed. If the camera was also on, video/stills line up on the same elapsed-ms clock. "View run data" shows whatever's there.</p>
+      <div id="runlog-list"></div>
+    </div>
+  </section>
+
+  <div class="section" id="wheels" data-sec="w">
+    <div class="sechead"><h2>1. Wheel balancing</h2><p>Find the trim that makes the car drive straight. Paste the log from a straight run here. Nothing on this part touches the PID logs.</p>
+      <div class="row" style="margin-top:8px"><button type="button" data-cam-quick>Enable camera for this run</button><span class="note">So you can tell Claude "inspect the last run" if something goes wrong - no need to scroll up to Car connection.</span></div>
+    </div>
+    <section class="panel" aria-labelledby="w-wiz-h" aria-live="polite"><h3 id="w-wiz-h">Guided wheel balancing</h3><div id="w-wiz"></div></section>
+    <section class="panel" aria-labelledby="w-paste-h">
+      <h3 id="w-paste-h">Paste the log from your straight run</h3>
+      <textarea id="w-input" spellcheck="false" aria-label="Pasted output of the log command (wheel balancing)" placeholder="Paste everything from the line LAST RUN: down to the last row of numbers."></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="w-use" class="primary" type="button">Use this run in the guide</button>
+        <button id="w-add" type="button">Add to history only</button>
+        <button id="w-clear" type="button">Clear box</button>
+        <button id="w-readlog" type="button" class="sendbtn">Read log from car</button>
+      </div>
+      <div id="w-status" class="status" role="status"></div>
+    </section>
+    <div class="two">
+      <section class="panel" aria-labelledby="w-sum-h"><h3 id="w-sum-h">This log in numbers</h3><dl class="facts" id="w-facts"></dl></section>
+      <section class="panel" aria-labelledby="w-chart-h"><h3 id="w-chart-h">Error during the run</h3><div class="chart-wrap" id="w-chart"></div><p class="note" id="w-chartnote" style="margin-top:6px"></p></section>
+    </div>
+    <section class="panel" aria-labelledby="trim-h">
+      <h3 id="trim-h">Trim calculator (for any straight run)</h3>
+      <div class="two">
+        <div>
+          <div class="fields">
+            <div><label for="t-avg">Average steering</label><input id="t-avg" type="number" step="0.1"></div>
+            <div><label for="t-speed">Speed</label><input id="t-speed" type="number" step="1" min="1" max="255"></div>
+            <div><label for="t-trim">Trim it ran with</label><input id="t-trim" type="number" step="1" min="-30" max="30"></div>
+          </div>
+          <div class="row" style="align-items:end">
+            <div style="width:120px"><label for="t-use">Trim to use (type to change)</label><input id="t-use" type="number" step="1" min="-30" max="30" style="font-size:22px;font-weight:600"></div>
+            <span class="chip info" id="t-chip" style="margin-bottom:6px">-</span>
+          </div>
+          <p class="note" id="t-calc" style="margin:6px 0"></p>
+          <div class="row"><button type="button" class="primary" id="t-usebtn">Use trim</button><button type="button" id="t-reset">Back to calculated</button><button type="button" id="t-copy">Copy command</button></div>
+          <p class="note" id="t-result" style="margin-top:8px"></p>
+        </div>
+        <div><p class="formula" id="t-formula" style="margin-top:0"></p>
+          <p class="note">Positive steering means the car kept steering right, so it was drifting left, and the trim goes up. Only trust this for a run on a straight. Within 2 counts as balanced. Trim depends on speed, so balance again if you change the speed a lot.</p></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="w-hist-h">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="w-hist-h" style="margin:0">Wheel balancing history</h3>
+        <div class="row"><button type="button" id="w-histcopy">Copy table</button><button type="button" id="w-histclear">Clear history</button></div></div>
+      <div class="tablewrap"><table id="w-hist"></table></div>
+    </section>
+  </div>
+
+  <div class="section" id="pid" data-sec="p">
+    <div class="sechead"><h2>2. PID tuning</h2><p>Steering strength (kp), damping (kd), speed, then the track map. Its logs and history are separate from wheel balancing.</p>
+      <div class="row" style="margin-top:8px"><button type="button" data-cam-quick>Enable camera for this run</button><span class="note">So you can tell Claude "inspect the last run" if something goes wrong - no need to scroll up to Car connection.</span></div>
+    </div>
+    <section class="panel" aria-labelledby="p-wiz-h" aria-live="polite"><h3 id="p-wiz-h">Guided PID tuning</h3><div id="p-wiz"></div></section>
+    <section class="panel" aria-labelledby="p-paste-h">
+      <h3 id="p-paste-h">Paste the log from your run</h3>
+      <textarea id="p-input" spellcheck="false" aria-label="Pasted output of the log command (PID tuning)" placeholder="Paste everything from the line LAST RUN: down to the last row of numbers."></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="p-use" class="primary" type="button">Use this run in the guide</button>
+        <button id="p-add" type="button">Add to history only</button>
+        <button id="p-clear" type="button">Clear box</button>
+        <button id="p-readlog" type="button" class="sendbtn">Read log from car</button>
+      </div>
+      <div id="p-status" class="status" role="status"></div>
+    </section>
+    <section id="p-next" class="panel next info" aria-live="polite"></section>
+    <div class="two">
+      <section class="panel" aria-labelledby="p-sum-h"><h3 id="p-sum-h">This log in numbers</h3><dl class="facts" id="p-facts"></dl></section>
+      <section class="panel" aria-labelledby="p-chart-h"><h3 id="p-chart-h">Error during the run</h3><div class="chart-wrap" id="p-chart"></div><p class="note" id="p-chartnote" style="margin-top:6px"></p></section>
+    </div>
+    <section class="panel" aria-labelledby="zn-h">
+      <h3 id="zn-h">Gains from a wobble test (Ziegler-Nichols)</h3>
+      <div class="two">
+        <div class="fields two-f">
+          <div><label for="z-ku">kp that wobbled steadily</label><input id="z-ku" type="number" step="0.001" min="0"></div>
+          <div><label for="z-tu">Wobble period (s)</label><input id="z-tu" type="number" step="0.01" min="0"></div>
+        </div>
+        <div><div class="zn-out" id="zn-out"></div>
+          <p class="note">Set <code>ki 0</code> and <code>kd 0</code>, raise kp until the car swings steadily across a straight, then read "wobble period" from the log. The gentle set is the safer first try on a 5-sensor car.</p></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="p-hist-h">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="p-hist-h" style="margin:0">PID tuning history</h3>
+        <div class="row"><button type="button" id="p-histcopy">Copy table</button><button type="button" id="p-histclear">Clear history</button></div></div>
+      <div class="tablewrap"><table id="p-hist"></table></div>
+      <p class="note" style="margin-top:8px">Saved in this browser only. Use Copy table to share it with the team.</p>
+    </section>
+  </div>
+
+  <section class="panel" id="data" aria-labelledby="data-h">
+    <h3 id="data-h">Saved data</h3>
+    <p id="data-status" style="margin-bottom:8px"></p>
+    <div class="row">
+      <button type="button" class="primary" id="d-save">Save backup file</button>
+      <button type="button" id="d-load">Load backup file</button>
+      <button type="button" id="d-copy">Copy backup text</button>
+      <button type="button" id="d-wipe">Erase everything</button>
+      <input type="file" id="d-file" accept=".json,application/json" hidden>
+    </div>
+    <div style="margin-top:10px"><label for="d-paste">Or paste backup text here, then press Load pasted text</label>
+      <textarea id="d-paste" spellcheck="false" style="min-height:70px" aria-label="Backup text to load"></textarea>
+      <div class="row" style="margin-top:6px"><button type="button" id="d-loadtext">Load pasted text</button></div></div>
+    <p class="note" id="d-msg" style="margin-top:8px"></p>
+    <p class="note">Times, run logs, guide progress and your options are saved here automatically in this browser's own database, so a refresh or restart keeps them. Loading a backup adds its times and runs to what you have (nothing is overwritten or duplicated). It only fills in a guide if that guide has not been started. Send the backup file to a teammate to share results. Erase everything asks you to press the button twice.</p>
+  </section>
+</div>
+<dialog class="runpop" id="runpop" aria-labelledby="rp-h">
+  <div class="rp-head">
+    <h3 id="rp-h" style="margin:0">Run</h3>
+    <span class="chip info" id="rp-chip" style="margin:0">Starting</span>
+    <button type="button" class="rp-x" id="rp-close" aria-label="Close">&times;</button>
+  </div>
+  <div class="rp-time" id="rp-time">0.0 s</div>
+  <div class="rp-cam" id="rp-cam" hidden>
+    <button type="button" class="rp-eye" id="rp-eye" aria-pressed="false" aria-label="Turn on the camera">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="eye-open" d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle class="eye-open" cx="12" cy="12" r="3"/><path class="eye-off" d="M3 3l18 18M10.6 5.1A11 11 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 4M6.6 6.6A18 18 0 0 0 1 12s4 7 11 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+      <span id="rp-eye-t">Camera</span>
+    </button>
+    <video id="rp-video" autoplay muted playsinline hidden></video>
+  </div>
+  <div class="sens rp-sens" id="rp-sens" aria-label="Sensor readings, left to right"><span><i></i><em>1 L</em></span><span><i></i><em>2</em></span><span><i></i><em>3 C</em></span><span><i></i><em>4</em></span><span><i></i><em>5 R</em></span></div>
+  <svg class="gauge" viewBox="0 0 400 24" role="img" aria-label="Where the line is under the car"><rect class="gtrack" x="5" y="6" width="390" height="12" rx="6"/><line class="gmid" x1="200" x2="200" y1="3" y2="21"/><circle class="gmark" id="rp-mark" cx="200" cy="12" r="8" opacity="0"/></svg>
+  <div class="rp-nums">
+    <div><b>Error</b><span id="rp-err">-</span></div>
+    <div><b>Correction</b><span id="rp-corr">-</span></div>
+    <div><b>Left motor</b><span id="rp-l">-</span></div>
+    <div><b>Right motor</b><span id="rp-r">-</span></div>
+  </div>
+  <div class="rp-ctl">
+    <button type="button" class="primary" id="rp-go">Start</button>
+    <button type="button" class="danger" id="rp-stop">Stop</button>
+  </div>
+  <div class="rp-verdict" id="rp-verdict" hidden>
+    <p style="margin:0 0 8px"><b>Did the car finish the track?</b> <span class="note" id="rp-dur"></span></p>
+    <div class="rp-ctl">
+      <button type="button" class="primary" data-finished="1">Finished</button>
+      <button type="button" data-finished="0">Did not finish</button>
+    </div>
+  </div>
+  <div class="rp-verdict" id="rp-trim" hidden>
+    <p style="margin:0 0 8px"><b>Balancing run done.</b> <span class="note" id="rp-trim-sum"></span></p>
+    <div class="rp-ctl">
+      <button type="button" class="primary" data-trimcount="1">Count this run</button>
+      <button type="button" data-trimcount="0">Don't count</button>
+    </div>
+  </div>
+  <p class="note" id="rp-msg" style="margin:8px 0 0"></p>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+
+function stripStamps(t) {
+  return t.split(/\r?\n/).map(function (l) {
+    return l.replace(/^\s*\d{1,2}:\d{2}:\d{2}(\.\d+)?\s*->\s*/, '');
+  }).join('\n');
+}
+
+function parseLog(text) {
+  var t = stripStamps(text);
+  var i = t.lastIndexOf('LAST RUN:');
+  if (i < 0) return null;
+  var s = t.slice(i);
+  function g(re) { var m = s.match(re); return m || null; }
+  var head = g(/LAST RUN:\s*([\d.]+)\s*s,\s*ended by\s*([^\n]*)/);
+  if (!head) return null;
+  var set = g(/kp\s+(-?[\d.]+)\s+ki\s+(-?[\d.]+)\s+kd\s+(-?[\d.]+)\s+(?:speed|base)\s+(\d+)\s+trim\s+(-?\d+)\s+slow\s+([\d.]+)/);
+  var err = g(/average\s+(\d+)\s+worst\s+(\d+)/);
+  var sw = g(/swings across the line:\s*(\d+)\s*\(([\d.]+)\s*per second\)\s*line lost:\s*(\d+)\s*bars seen:\s*(\d+)/);
+  var st = g(/average steering:\s*(-?\d+)/);
+  var per = g(/wobble period:\s*([\d.]+)\s*s/);
+  var mem = g(/memory:\s*(TRAIN|RUN)\s+fast\s+(\d+)\s+look\s+(\d+)/);
+  if (!set || !err || !sw || !st) return null;
+  var r = {
+    dur: +head[1], why: head[2].trim(),
+    kp: +set[1], ki: +set[2], kd: +set[3], speed: +set[4], trim: +set[5], slow: +set[6],
+    avgErr: +err[1], worst: +err[2],
+    swings: +sw[1], swingsPerS: +sw[2], lost: +sw[3], bars: +sw[4],
+    avgSteer: +st[1], period: per ? +per[1] : null,
+    mem: mem ? mem[1] : null, fast: mem ? +mem[2] : null, look: mem ? +mem[3] : null,
+    trimRun: null, trace: [], step: 100
+  };
+  var tr = g(/TRIM RUN:\s*([^\n]*)/);
+  if (tr) {
+    var x = tr[1], m = x.match(/([\d.]+)\s*s of straight used, ended by (a curve|the time limit)\.\s*Average steering\s*(-?[\d.]+)\.\s*Trim\s*(-?\d+)\s*->\s*(-?\d+)/);
+    if (m) r.trimRun = { ok: true, window: +m[1], end: m[2], avg: +m[3], from: +m[4], to: +m[5] };
+    else if (/not enough/.test(x)) r.trimRun = { ok: false, kind: 'short' };
+    else r.trimRun = { ok: false, kind: 'aborted' };
+  }
+  var ti = s.match(/trace, worst error every\s+(\d+)\s*ms[^\n]*\n/);
+  if (ti) {
+    var rest = s.slice(ti.index + ti[0].length).split('\n'), vals = [];
+    for (var k = 0; k < rest.length; k++) {
+      var L = rest[k].trim();
+      if (!L || !/^-?\d+(\s+-?\d+)*$/.test(L)) break;
+      L.split(/\s+/).forEach(function (v) { vals.push(+v); });
+    }
+    r.trace = vals; r.step = +ti[1];
+  }
+  return r;
+}
+
+function nice(x) { return String(Number(x.toFixed(4))); }
+
+function trimSuggestion(avg, speed, trim) {
+  if (!(speed > 0)) return null;
+  var raw = trim + 200 * avg / speed;
+  var n = Math.round(raw);
+  var clamped = Math.max(-30, Math.min(30, n));
+  return { raw: raw, value: clamped, clamped: clamped !== n, delta: clamped - trim };
+}
+
+function diagnose(r) {
+  var d = { level: 'info', title: '', why: '', cmds: [], alt: [] };
+  var lost = r.lost > 0 || /line lost/i.test(r.why);
+  if (r.dur < 2) {
+    d.title = 'Run too short to judge';
+    d.why = 'This run lasted ' + r.dur.toFixed(1) + ' s. Give the car at least 2 to 3 s on the track before reading the numbers.';
+    return d;
+  }
+  if (lost || r.worst >= 1900) {
+    d.level = 'bad';
+    d.title = 'Lost the line or ran to the edge';
+    d.why = 'The steering was not strong enough for what the track asked, or the car was going too fast for it. Raise kp first. If it then wobbles, lower the speed instead.';
+    d.cmds = ['kp ' + nice(r.kp * 1.5)];
+    d.alt = ['speed ' + Math.max(r.speed - 10, 40)];
+  } else if (r.swingsPerS > 3) {
+    d.level = 'warn';
+    d.title = 'Wobbling across the line';
+    if (r.kd < 0.004) {
+      d.why = 'It crossed the line ' + r.swingsPerS.toFixed(1) + ' times a second. More damping (kd) calms that. If the wobble stays, lower kp by about a quarter.';
+      d.cmds = ['kd ' + nice(Math.max(r.kd * 2, 0.002))];
+      d.alt = ['kp ' + nice(r.kp * 0.75)];
+    } else {
+      d.why = 'It crossed the line ' + r.swingsPerS.toFixed(1) + ' times a second and kd is already fairly high, so the steering itself is too strong. Lower kp by about a quarter.';
+      d.cmds = ['kp ' + nice(r.kp * 0.75)];
+    }
+  } else if (r.swingsPerS > 1.5) {
+    d.level = 'warn';
+    d.title = 'Slight wobble';
+    d.why = 'A few swings across the line (' + r.swingsPerS.toFixed(1) + ' per second). A little more damping should settle it.';
+    d.cmds = ['kd ' + nice(Math.max(r.kd * 1.5, 0.002))];
+  } else if (r.avgErr > 600) {
+    d.level = 'warn';
+    d.title = 'Riding off-center';
+    d.why = 'It stays on the line but sits well to one side (average error ' + r.avgErr + '). Raise kp a little so it corrects sooner.';
+    d.cmds = ['kp ' + nice(r.kp * 1.25)];
+  } else {
+    d.level = 'good';
+    d.title = 'Clean run';
+    d.why = 'No lost line, little wobble, and a small average error. If you are happy with how it looks, raise the speed a little and run again.';
+    d.cmds = ['speed ' + Math.min(r.speed + 15, 255)];
+  }
+  return d;
+}
+
+function zn(Ku, Tu) {
+  if (!(Ku > 0) || !(Tu > 0)) return null;
+  return {
+    classic: { kp: 0.6 * Ku, ki: 1.2 * Ku / Tu, kd: 0.075 * Ku * Tu },
+    gentle: { kp: 0.33 * Ku, ki: 0.66 * Ku / Tu, kd: 0.11 * Ku * Tu }
+  };
+}
+
+function nextStep(r) {
+  var tr = r.trimRun;
+  if (tr) {
+    if (tr.ok) {
+      var bal = Math.abs(tr.avg) <= 2;
+      return {
+        level: bal ? 'good' : 'warn',
+        title: bal ? 'Wheels already balanced' : 'Trim updated: ' + tr.from + ' to ' + tr.to,
+        why: bal
+          ? 'The clean part of the straight needed an average steering of ' + tr.avg + ', which is within the 2 point target. The car set trim ' + tr.from + ' to ' + tr.to + ' and saved it. You can move on to PID tuning.'
+          : 'The clean ' + tr.window.toFixed(1) + ' s of straight needed an average steering of ' + tr.avg + '. The car changed the trim from ' + tr.from + ' to ' + tr.to + ' and saved it. Run it again: the next trim run should report an average within 2.',
+        cmds: bal ? [] : ['autotrim'], alt: [], note: null
+      };
+    }
+    return {
+      level: 'warn',
+      title: tr.kind === 'short' ? 'Not enough clean straight' : 'Trim run aborted',
+      why: tr.kind === 'short'
+        ? 'The car needs about 2 s of straight, not counting the first and last 0.5 s. Use a longer straight, or run slower so the same straight lasts longer. The trim was not changed.'
+        : 'The car lost the line or was stopped before it finished. The trim was not changed. Start from the middle of a straight and try again.',
+      cmds: ['autotrim'], alt: [], note: null
+    };
+  }
+  var d = diagnose(r);
+  var sug = trimSuggestion(r.avgSteer, r.speed, r.trim);
+  var trimOff = !!sug && Math.abs(r.avgSteer) > 3 && sug.value !== r.trim;
+  if (trimOff && (d.level === 'good' || d.level === 'info')) {
+    d = {
+      level: 'warn', title: 'Balance the wheels first',
+      why: 'Average steering was ' + r.avgSteer + ', so the car kept steering ' + (r.avgSteer > 0 ? 'right' : 'left') + ' to hold the line. If this run was a straight, trim ' + sug.value + ' should cancel it. Or use autotrim to measure it for you.',
+      cmds: ['trim ' + sug.value], alt: ['autotrim'], note: null
+    };
+  } else if (trimOff) {
+    d.note = 'Average steering was ' + r.avgSteer + '. If this run was mostly straight, trim ' + sug.value + ' would balance the wheels. Corners add steering too, so confirm with autotrim.';
+  }
+  return d;
+}
+
+// ---------------- Guided tuning engine ----------------
+var STAGES = ['trim', 'kp', 'kd', 'speed', 'map', 'done'];
+var STAGE_LABEL = { trim: 'Balance the wheels', kp: 'Steering strength (kp)', kd: 'Damping (kd)', speed: 'Speed', map: 'Track map', done: 'Finished' };
+
+function newTune(start) {
+  var st = {
+    stage: 'trim', speed: start.speed, kp: start.kp, kd: start.kd, trim: null, target: start.target,
+    expect: null, kpLow: null, kpHigh: null, kdPrev: null, kdTries: 0, trimTries: 0,
+    cornerWarns: 0, speedTries: 0, good: null, runs: 0, lastKey: '',
+    bars: start.bars || null, laps: start.laps || 3, fast: null, look: 3, fastTarget: null, fastGood: null, fastTries: 0, mapPhase: 'train', mapTries: 0, mapUsed: false
+  };
+  st.expect = { speed: st.speed, kp: st.kp, kd: st.kd, trim: null };
+  if (start.trim !== undefined && start.trim !== null) st.trim = start.trim;
+  if (start.stage && start.stage !== 'trim') st = jumpTo(st, start.stage);
+  else setExpect(st);
+  return st;
+}
+function setExpect(st) {
+  st.expect = { speed: st.speed, kp: st.kp, kd: st.kd, trim: st.trim, mem: null, fast: st.fast, look: st.look };
+  if (st.stage === 'map') st.expect.mem = st.mapPhase === 'train' ? 'TRAIN' : 'RUN';
+}
+function isBad(r) { return r.lost > 0 || /line lost/i.test(r.why) || r.worst >= 1900; }
+function runKey(r) { return [r.dur, r.why, r.kp, r.kd, r.speed, r.trim, r.avgErr, r.worst, r.swings, r.avgSteer].join('|'); }
+
+function mismatches(st, r) {
+  var m = [], e = st.expect;
+  if (r.speed !== e.speed) m.push('speed was ' + r.speed + ' but should be ' + e.speed);
+  if (Math.abs(r.kp - e.kp) > 0.0006) m.push('kp was ' + r.kp + ' but should be ' + e.kp);
+  if (Math.abs(r.kd - e.kd) > 0.00006) m.push('kd was ' + r.kd + ' but should be ' + e.kd);
+  if (e.trim !== null && r.trim !== e.trim) m.push('trim was ' + r.trim + ' but should be ' + e.trim);
+  if (e.mem) {
+    if (r.mem !== e.mem) m.push(r.mem ? 'memory was ' + r.mem + ' but should be ' + e.mem : 'the log shows memory off (is the new sketch uploaded? and did you send ' + (e.mem === 'TRAIN' ? 'learn' : 'memrun') + ' before the run?)');
+    else { if (r.fast !== e.fast) m.push('fast was ' + r.fast + ' but should be ' + e.fast); if (r.look !== e.look) m.push('look was ' + r.look + ' but should be ' + e.look); }
+  } else if (r.mem) m.push('track memory was ' + r.mem + ' but should be off (send mem off, and bootmode off, then save)');
+  return m;
+}
+function enterMap(st) {
+  st.stage = 'map'; st.mapPhase = 'train'; st.mapTries = 0; st.fastTries = 0;
+  if (!st.fastTarget) st.fastTarget = Math.min(255, Math.max(st.target || 0, st.speed + 60));
+  st.fast = Math.min(255, st.speed + 20); st.fastGood = st.speed; st.look = st.look || 3;
+  st.good = st.good || { speed: st.speed, kp: st.kp, kd: st.kd };
+}
+function enterSpeed(st) { st.stage = 'speed'; st.good = { speed: st.speed, kp: st.kp, kd: st.kd }; st.speedTries = 0; }
+
+function tuneStep(st0, r) {
+  var st = JSON.parse(JSON.stringify(st0)), v, key = runKey(r);
+  function out(level, title, why, adv) { setExpect(st); return { st: st, v: { level: level, title: title, why: why }, advanced: !!adv }; }
+  function noChange(level, title, why) { return { st: st0, v: { level: level, title: title, why: why }, advanced: false }; }
+
+  if (st.stage === 'done') return noChange('info', 'Tuning is finished', 'Start over if you want to tune again from the beginning.');
+  if (key === st.lastKey) return noChange('info', 'You already used this log', 'Do the next run, then paste its log.');
+  var mm = mismatches(st, r);
+  if (mm.length) return noChange('warn', 'This log does not match the settings I asked for', mm.join('; ') + '. Send the commands again, ending with save, then repeat the run.');
+
+  if (st.stage === 'trim') {
+    var tr = r.trimRun;
+    if (!tr) return noChange('warn', 'That was not an autotrim run', 'The log has no TRIM RUN line. Send autotrim, then press Start run, and paste that log.');
+    st.lastKey = key; st.runs++;
+    if (!tr.ok) {
+      return out('warn', tr.kind === 'short' ? 'Not enough clean straight' : 'Trim run aborted',
+        tr.kind === 'short' ? 'Use a longer straight, or lower the speed so the same straight lasts longer. Trim was not changed.' : 'The car lost the line or was stopped early. Start in the middle of a straight and try again. Trim was not changed.');
+    }
+    st.trim = tr.to; st.trimTries++;
+    if (Math.abs(tr.avg) <= 2 || st.trimTries >= 4) {
+      st.stage = 'kp';
+      return out('good', 'Wheels balanced', 'The clean part of the straight needed an average steering of ' + tr.avg + '. Trim is now ' + tr.to + ' and saved. Next is how hard the car steers (kp).', true);
+    }
+    return out('warn', 'Trim moved from ' + tr.from + ' to ' + tr.to, 'The straight needed an average steering of ' + tr.avg + ', so the car changed the trim and saved it. Run autotrim once more. You are done when the average is within 2.');
+  }
+
+  if (r.dur < 2) return noChange('warn', 'Run too short', 'This run lasted ' + r.dur.toFixed(1) + ' s. Run at least 2 to 3 s, then paste the log again.');
+  st.lastKey = key; st.runs++;
+  var bad = isBad(r), sps = r.swingsPerS;
+
+  if (st.stage === 'kp') {
+    if (bad) {
+      st.kpLow = Math.max(st.kpLow || 0, r.kp);
+      if (r.kp >= 0.25 && !st.kpHigh) {
+        st.speed = Math.max(r.speed - 10, 40); st.kpLow = null;
+        return out('bad', 'Still losing the line at a high kp', 'kp is already high, so the speed is the problem. Drop the speed to ' + st.speed + ' and run the same section again.');
+      }
+      if (st.kpHigh && st.kpHigh / st.kpLow < 1.15) {
+        st.kp = Number(((st.kpLow + st.kpHigh) / 2).toFixed(4)); st.kpHigh = null; st.kpLow = null; st.stage = 'kd';
+        return out('warn', 'kp narrowed down to ' + st.kp, 'It loses the line just below this value and wobbles just above it. Use the middle and let kd (damping) handle the rest.', true);
+      }
+      st.kp = st.kpHigh ? Number(((st.kpLow + st.kpHigh) / 2).toFixed(4)) : Number((r.kp * 1.5).toFixed(4));
+      return out('bad', 'Lost the line: kp too low', 'The steering was too weak for the track at this speed. Try kp ' + st.kp + (st.kpHigh ? ' (between the value that lost the line and the one that wobbled).' : '.'));
+    }
+    if (sps > 3) {
+      st.kpHigh = Math.min(st.kpHigh || Infinity, r.kp);
+      if (st.kpLow && st.kpHigh / st.kpLow < 1.15) {
+        st.kp = Number(((st.kpLow + st.kpHigh) / 2).toFixed(4)); st.kpHigh = null; st.kpLow = null; st.stage = 'kd';
+        return out('warn', 'kp narrowed down to ' + st.kp, 'It loses the line just below this value and wobbles just above it. Use the middle and let kd (damping) handle the rest.', true);
+      }
+      st.kp = st.kpLow ? Number(((st.kpLow + st.kpHigh) / 2).toFixed(4)) : Number((r.kp * 0.75).toFixed(4));
+      return out('warn', 'Wobbling: kp too high', 'It crossed the line ' + sps.toFixed(1) + ' times a second. Try kp ' + st.kp + '.');
+    }
+    if (r.worst < 1000 && st.cornerWarns < 2) {
+      st.cornerWarns++;
+      return out('info', 'This run never really tested the steering', 'The worst error stayed under 1000, so it was nearly all straight. Run a section with a corner, or a whole lap, with the same settings.');
+    }
+    if (sps > 1.5) {
+      st.kp = r.kp; st.stage = 'kd';
+      return out('good', 'kp works at ' + r.kp, 'It holds the track, with a little wobble (' + sps.toFixed(1) + ' swings per second). Damping (kd) is next.', true);
+    }
+    if (r.avgErr > 600 && (!st.kpHigh || r.kp * 1.25 < st.kpHigh)) {
+      st.kp = Number((r.kp * 1.25).toFixed(4));
+      return out('warn', 'Holds the track but rides off-center', 'Average error was ' + r.avgErr + '. A little more kp should make it correct sooner. Try kp ' + st.kp + '.');
+    }
+    st.kp = r.kp; enterSpeed(st);
+    return out('good', 'kp is good at ' + r.kp, 'No lost line and almost no wobble, so damping does not need work. Now raise the speed.', true);
+  }
+
+  if (st.stage === 'kd') {
+    if (bad) {
+      st.kpLow = Math.max(st.kpLow || 0, r.kp); st.kpHigh = null; st.kp = Number((r.kp * 1.25).toFixed(4)); st.stage = 'kp'; st.kdPrev = null; st.kdTries = 0;
+      return out('bad', 'Lost the line: back to kp', 'The car left the track, so the steering needs to be stronger first. Try kp ' + st.kp + '.');
+    }
+    if (sps <= 1.5) {
+      st.kd = r.kd; enterSpeed(st);
+      return out('good', 'kd works at ' + r.kd, 'The wobble is gone (' + sps.toFixed(1) + ' swings per second). Now raise the speed.', true);
+    }
+    st.kdTries++;
+    if (st.kdPrev && r.kd > st.kdPrev.kd && sps > st.kdPrev.sps + 0.5) {
+      st.kd = st.kdPrev.kd; enterSpeed(st); st.kdPrev = null;
+      return out('warn', 'More kd made it worse', 'Swings went up after raising kd, so it picks up too much noise from the coarse sensors. Going back to kd ' + st.kd + ' and moving on to speed.', true);
+    }
+    if (r.kd >= 0.008 || st.kdTries >= 5) {
+      st.kp = Number((r.kp * 0.75).toFixed(4)); st.kdTries = 0; st.kdPrev = null;
+      return out('warn', 'kd alone is not calming it', 'Lower kp by about a quarter to ' + st.kp + ' and run again.');
+    }
+    st.kdPrev = { kd: r.kd, sps: sps }; st.kd = Number(Math.max(r.kd * 2, 0.002).toFixed(4));
+    return out('warn', 'Still wobbling: more damping', 'It crossed the line ' + sps.toFixed(1) + ' times a second. Try kd ' + st.kd + '.');
+  }
+
+  if (st.stage === 'speed') {
+    if (!bad && sps <= 1.5) {
+      st.good = { speed: r.speed, kp: r.kp, kd: r.kd }; st.speedTries = 0;
+      if (r.speed >= st.target) { enterMap(st); return out('good', 'Target speed reached', 'Clean at speed ' + r.speed + '. Now teach the car the track so it can go faster on the straights.', true); }
+      st.speed = Math.min(r.speed + 15, Math.max(st.target, r.speed + 1), 255);
+      return out('good', 'Clean at speed ' + r.speed, 'No lost line and little wobble. Go up to speed ' + st.speed + '.');
+    }
+    st.speedTries++;
+    if (st.speedTries <= 2) {
+      st.kp = Number((r.kp * 1.25).toFixed(4)); st.kd = Number((r.kd * 1.5).toFixed(4));
+      return out('warn', bad ? 'Lost the line at this speed' : 'Wobbling at this speed', 'Faster needs stronger steering and more damping. Same speed, kp ' + st.kp + ' and kd ' + st.kd + '.');
+    }
+    st.speed = st.good.speed; st.kp = st.good.kp; st.kd = st.good.kd; enterMap(st);
+    return out('warn', 'Speed limit found', 'Two more attempts at speed ' + r.speed + ' were not clean. Your best settings are the last clean ones, at speed ' + st.speed + '. Next: the track map.', true);
+  }
+
+  if (st.stage === 'map') {
+    if (!st.bars) return noChange('warn', 'Enter the number of bars first', 'Count the cross bars in one lap of the track and type it into "bars" under Car settings, then press Apply.');
+    var need = 1 + st.laps * st.bars;
+    if (st.mapPhase === 'train') {
+      if (bad) {
+        st.mapTries++;
+        if (st.mapTries >= 2 && st.speed > 40) { st.speed = Math.max(st.speed - 10, 40); st.mapTries = 0; return out('bad', 'Lost the line while learning', 'Lower the speed to ' + st.speed + ' for the learning run, then start from the same spot.'); }
+        return out('bad', 'Lost the line while learning', 'The map only records a clean lap. Start from the same spot, centered on the line, and try again.');
+      }
+      if (r.bars < need) {
+        return out('warn', 'The car did not finish learning', 'It saw ' + r.bars + ' bars but needs ' + need + ' (the first bar plus ' + st.laps + ' laps of ' + st.bars + '). Start just before the first bar, check the bars number, and let it run a little longer before pressing Stop run.');
+      }
+      st.mapPhase = 'run'; st.mapTries = 0; st.fastTries = 0;
+      return out('good', 'Map learned', 'It saw ' + r.bars + ' bars and the map saved itself when the car stopped. Now run from the map at fast ' + st.fast + ' (from the same start spot).');
+    }
+    var clean = !bad && sps <= 2.5;
+    if (clean) {
+      st.fastGood = r.fast; st.goodLook = r.look; st.fastTries = 0; st.mapUsed = true;
+      if (r.fast >= st.fastTarget) { st.stage = 'done'; return out('good', 'Map speed target reached', 'Clean from the map at fast ' + r.fast + ' with look ' + r.look + '. Those are your final settings.', true); }
+      st.fast = Math.min(r.fast + 15, st.fastTarget, 255);
+      return out('good', 'Clean at fast ' + r.fast, 'Raise fast to ' + st.fast + ' and run from the map again.');
+    }
+    st.fastTries++;
+    if (st.fastTries === 1 && r.look < 6) {
+      st.look = r.look + 1;
+      return out('warn', bad ? 'Lost the line from the map' : 'Wobbling from the map', 'Make it brake earlier: look ' + st.look + ' at the same fast ' + r.fast + '.');
+    }
+    if (r.fast - 10 > st.fastGood) {
+      st.fast = r.fast - 10; st.fastTries = 1;
+      return out('warn', 'Too fast for this track', 'Back off to fast ' + st.fast + '.');
+    }
+    st.fast = st.fastGood; st.look = st.goodLook || st.look; st.stage = 'done';
+    return out(st.mapUsed ? 'good' : 'warn', st.mapUsed ? 'Map speed limit found' : 'The map did not beat plain PID', st.mapUsed ? 'The last clean setting was fast ' + st.fast + ' with look ' + st.look + '. Those are your final settings.' : 'It would not run cleanly above the plain speed. Keep track memory off and stay at speed ' + st.speed + '.', true);
+  }
+
+  return noChange('info', 'Nothing to do', '');
+}
+
+function skipStage(st0) {
+  var st = JSON.parse(JSON.stringify(st0));
+  if (st.stage === 'trim') { st.stage = 'kp'; }
+  else if (st.stage === 'kp') { st.stage = 'kd'; }
+  else if (st.stage === 'kd') { enterSpeed(st); }
+  else if (st.stage === 'speed') { enterMap(st); }
+  else if (st.stage === 'map') { st.stage = 'done'; }
+  setExpect(st);
+  return st;
+}
+
+
+// Jump straight to any stage (e.g. wheels already balanced). Clears brackets and counters.
+function jumpTo(st0, stage) {
+  var st = JSON.parse(JSON.stringify(st0));
+  if (STAGES.indexOf(stage) < 0) return st;
+  st.kpLow = null; st.kpHigh = null; st.kdPrev = null; st.kdTries = 0; st.trimTries = 0; st.cornerWarns = 0; st.speedTries = 0; st.lastKey = '';
+  if (stage === 'speed') enterSpeed(st);
+  else if (stage === 'map') { enterSpeed(st); enterMap(st); }
+  else if (stage === 'done') { st.stage = 'done'; st.good = st.good || { speed: st.speed, kp: st.kp, kd: st.kd }; }
+  else st.stage = stage;
+  setExpect(st);
+  return st;
+}
+// Tell the guide what the car is really set to now.
+function setValues(st0, v) {
+  var st = JSON.parse(JSON.stringify(st0));
+  ['speed', 'kp', 'kd', 'fast', 'look', 'laps'].forEach(function (k) { if (typeof v[k] === 'number' && isFinite(v[k])) st[k] = v[k]; });
+  if (v.bars === null) st.bars = null; else if (typeof v.bars === 'number' && isFinite(v.bars)) st.bars = v.bars;
+  if (st.stage === 'map' && st.fast && st.fastGood && st.fastGood > st.fast) st.fastGood = st.speed;
+  if (v.trim === null) st.trim = null; else if (typeof v.trim === 'number' && isFinite(v.trim)) st.trim = v.trim;
+  st.kpLow = null; st.kpHigh = null; st.kdPrev = null; st.lastKey = '';
+  if (st.stage === 'speed') st.good = { speed: st.speed, kp: st.kp, kd: st.kd };
+  setExpect(st);
+  return st;
+}
+// Read the car's `status` output (any text containing it).
+function parseStatus(text) {
+  var o = {}, m;
+  function num(re, key, f) { m = re.exec(text); if (m) o[key] = f ? f(m[1]) : Number(m[1]); }
+  num(/\bkp=(-?[\d.]+)/, 'kp'); num(/\bki=(-?[\d.]+)/, 'ki'); num(/\bkd=(-?[\d.]+)/, 'kd');
+  num(/\bspeed=(\d+)/, 'speed'); num(/\bslow=(-?[\d.]+)/, 'slow'); num(/\btrim=(-?\d+)/, 'trim');
+  num(/\bdelay=(\d+)/, 'delay');
+  num(/\bfast=(\d+)/, 'fast'); num(/\blook=(\d+)/, 'look'); num(/\blaps=(\d+)/, 'laps'); num(/\bbars=(\d+)/, 'bars');
+  m = /\bmemory=(OFF|TRAIN|RUN)/.exec(text); if (m) o.memory = m[1];
+  m = /\bmap=(yes|none)/.exec(text); if (m) o.map = m[1] === 'yes';
+  m = /\bbootmode=(off|learn|mem)/.exec(text); if (m) o.bootmode = m[1];
+  m = /\brunning=(YES|no)/.exec(text); if (m) o.running = m[1] === 'YES';
+  m = /\bswitch=(CLOSED|open)/.exec(text); if (m) o.switchClosed = m[1] === 'CLOSED';
+  return Object.keys(o).length >= 4 ? o : null;
+}
+
+function tuneInstructions(st) {
+  var allSet = ['speed ' + st.speed, 'kp ' + st.kp, 'kd ' + st.kd, 'ki 0', 'slow 0'].concat(st.trim !== null ? ['trim ' + st.trim] : [], ['delay 6', 'save']);
+  var runSteps = [
+    'Press "Start run" above.',
+    'It stops itself if it loses the line, or press "Stop run".',
+    'Then read the log: press "Read log from car" below, or paste it in the box.'
+  ];
+  if (st.stage === 'trim') {
+    return {
+      title: 'Run ' + (st.runs + 1) + ': balance the wheels',
+      cmds: st.runs === 0 ? allSet.concat(['autotrim']) : ['autotrim'],
+      steps: ['Put the car at the start of a straight, centered on the line, with room for about 2 seconds of travel.'].concat(
+        ['Press "Start run" above.', 'The car stops itself at the first curve (or after 6 s), saves the new trim, and ends the run.', 'Then read the log: press "Read log from car" below, or paste it in the box.'])
+    };
+  }
+  if (st.stage === 'map') {
+    if (!st.bars) return { title: 'Track map: count the bars', cmds: [], steps: ['Count the cross bars in one lap of the track (not counting the start bar twice), type that number into "bars" under Car settings below, and press Apply.'] };
+    var mapSet = ['mem off', 'speed ' + st.speed, 'kp ' + st.kp, 'kd ' + st.kd, 'ki 0', 'slow 0'].concat(st.trim !== null ? ['trim ' + st.trim] : [],
+      ['bars ' + st.bars, 'laps ' + st.laps, 'fast ' + st.fast, 'look ' + st.look, 'delay 6', 'save']);
+    if (st.mapPhase === 'train') {
+      return {
+        title: 'Run ' + (st.runs + 1) + ': teach the car the track',
+        cmds: mapSet.concat(['learn']),
+        steps: ['Put the car just before the first bar, centered on the line. Always start from this same spot.',
+          'Press "Start run" above.',
+          'It drives ' + st.laps + ' laps at speed ' + st.speed + ' while recording, then carries on from the map. Press "Stop run" after it has passed the start again.',
+          'The map saves itself when the car stops. Then read the log: press "Read log from car" below, or paste it in the box.']
+      };
+    }
+    return {
+      title: 'Run ' + (st.runs + 1) + ': run from the map at fast ' + st.fast,
+      cmds: mapSet.concat(['memrun']),
+      steps: ['Put the car in the same start spot as when it learned.'].concat(runSteps)
+    };
+  }
+  if (st.stage === 'done') {
+    var fin = ['speed ' + st.speed, 'kp ' + st.kp, 'kd ' + st.kd, 'ki 0', 'trim ' + (st.trim === null ? 0 : st.trim)];
+    if (st.mapUsed) fin = fin.concat(['bars ' + st.bars, 'laps ' + st.laps, 'fast ' + st.fastGood, 'look ' + (st.goodLook || st.look), 'bootmode mem']);
+    else fin = fin.concat(['mem off', 'bootmode off']);
+    return { title: 'Tuning finished', cmds: fin.concat(['save']), steps: [] };
+  }
+  var what = {
+    kp: 'Put the car where it will meet at least one corner, or at the start of a lap.',
+    kd: 'Use the same section of track as the last run.',
+    speed: 'Use the same section of track as the last run.'
+  }[st.stage];
+  return { title: 'Run ' + (st.runs + 1) + ': ' + STAGE_LABEL[st.stage].toLowerCase(), cmds: ['mem off'].concat(allSet), steps: [what].concat(runSteps) };
+}
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function toast(msg) {
+  var t = $('toast'), host = $('runpop').open ? $('runpop') : document.body;
+  if (t.parentNode !== host) host.appendChild(t);
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1500);
+}
+function copyText(text) {
+  var done = function () { toast('Copied: ' + (text.length > 40 ? text.slice(0, 40) + '...' : text)); };
+  try { navigator.clipboard.writeText(text).then(done, function () { toast('Copy blocked. Select the text and copy it by hand.'); }); }
+  catch (e) { toast('Copy blocked. Select the text and copy it by hand.'); }
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-copy]'); if (b) copyText(b.getAttribute('data-copy')); });
+function cmdRow(c, tag) {
+  return '<div class="cmd"><code>' + esc(c) + '</code><button type="button" data-copy="' + esc(c) + '">Copy</button><button type="button" class="sendbtn" data-send="' + esc(c) + '">Send</button>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
+}
+function sendAllBtn(cmds) {
+  if (!cmds.length) return '';
+  return '<button type="button" class="sendall primary" data-sendall="' + esc(JSON.stringify(cmds)) + '">Send all to car</button>';
+}
+// A "Start run" button for right after a wizard step's commands - sends go the same
+// way the switch used to (see beginArmedRun() in the sketch), over Bluetooth.
+function startRunBtn() {
+  return '<div class="row" style="margin-top:8px"><button type="button" class="primary sendbtn runbtn" data-send="go">Start run</button></div>';
+}
+function nowHM() { return new Date().toTimeString().slice(0, 5); }
+// ---------------- Saved data: a small database (IndexedDB), mirrored to localStorage ----------------
+var DB_KEYS = ['lf-times-v1', 'lf-wheel-history-v2', 'lf-pid-history-v2', 'lf-wheel-wiz-v2', 'lf-pid-wiz-v2', 'lf-prefs-v1', 'lf-dials-v1', 'lf-conn-v1', 'lf-runlog-v1', 'lf-runlog-deleted-v1'];
+var dbCache = {}, dbConn = null, dbMode = 'none', dbLastSave = '';
+function lsGet(k) { return Object.prototype.hasOwnProperty.call(dbCache, k) ? JSON.parse(JSON.stringify(dbCache[k])) : null; }
+function persistLocal(k, v) {
+  dbCache[k] = JSON.parse(JSON.stringify(v)); dbLastSave = nowHM();
+  try { localStorage.setItem(k, JSON.stringify(v)); if (dbMode === 'none') dbMode = 'local'; } catch (e) {}
+  if (dbConn) { try { dbConn.transaction('kv', 'readwrite').objectStore('kv').put(JSON.stringify(v), k); } catch (e) {} }
+}
+function lsSet(k, v) {
+  persistLocal(k, v);
+  if (typeof renderDataStatus === 'function') renderDataStatus();
+  publishState();
+}
+// Push the whole in-memory store to the bridge, if connected that way, so Claude
+// (or any other bridge client) can read the guide's history and wizard state.
+// Only meaningful over the bridge transport - there is no such channel on USB.
+function publishState() {
+  if (ser.mode === 'bridge' && ser.open && ser.ws) { try { ser.ws.send(JSON.stringify({ type: 'state', data: dbCache })); } catch (e) {} }
+}
+// ---- Two-way merge with the bridge's copy of the guide state ----
+// List-shaped keys (times, wheel/pid history) are unioned: an entry present
+// on only one side is kept, and an entry present on both (same run, matched
+// the same way the backup importer already matches runs) keeps whichever
+// copy has the longer label - notes only ever append text, so the longer
+// one is the more-annotated one, whichever side it came from. Singular keys
+// (wizard progress, dials, prefs) have no such history to union, so the
+// "local" side (whichever argument is freshest for the caller) just wins
+// outright when it has a value.
+function sameTime(a, b) {
+  if (a.key && b.key) return a.key === b.key;
+  return a.t === b.t && a.label === b.label && a.at === b.at && a.src === b.src;
+}
+function mergeLists(a, b, isSame) {
+  var out = (a || []).slice();
+  (b || []).forEach(function (x) {
+    var i = out.findIndex(function (y) { return isSame(y, x); });
+    if (i < 0) out.push(x);
+    else if (String(x.label || '').length > String(out[i].label || '').length) out[i] = x;
+  });
+  return out;
+}
+// Run log: several tabs can record the same run, and a tab with an old copy must
+// not bring back a run someone deleted. So entries are unioned by run identity
+// (copies of one run are combined field by field), and deleted runs are kept as
+// a list of keys ("tombstones") that is itself unioned and always filtered out.
+// Mirrored exactly by merge_runlog() in bridge/bridge.py.
+var RUNLOG_DEL = 'lf-runlog-deleted-v1';
+function runLogKey(e) { return e && e.runId ? 'id:' + e.runId : 'at:' + (e ? e.at : ''); }
+function mergeRunLogs(a, b, dels) {
+  var dead = {}; (dels || []).forEach(function (k) { dead[k] = true; });
+  var out = [], idx = {};
+  (a || []).concat(b || []).forEach(function (e) {
+    if (!e) return;
+    var k = runLogKey(e); if (dead[k]) return;
+    if (idx[k] === undefined) { idx[k] = out.length; out.push(JSON.parse(JSON.stringify(e))); return; }
+    var t = out[idx[k]];
+    Object.keys(e).forEach(function (f) { if ((t[f] === null || t[f] === undefined || t[f] === 0) && e[f] !== null && e[f] !== undefined) t[f] = e[f]; });
+  });
+  return out.slice(0, 50);
+}
+function mergeKeyLists(a, b) {
+  var seen = {}, out = [];
+  (a || []).concat(b || []).forEach(function (k) { if (!seen[k]) { seen[k] = true; out.push(k); } });
+  return out.slice(-500);
+}
+function mergeState(local, remote) {
+  local = local || {}; remote = remote || {};
+  var merged = {};
+  merged[RUNLOG_DEL] = mergeKeyLists(local[RUNLOG_DEL], remote[RUNLOG_DEL]);
+  merged[RUNLOG_STORE] = mergeRunLogs(local[RUNLOG_STORE], remote[RUNLOG_STORE], merged[RUNLOG_DEL]);
+  merged[TSTORE] = mergeLists(local[TSTORE], remote[TSTORE], sameTime);
+  [W, P].forEach(function (S) { merged[S.hstore] = mergeLists(local[S.hstore], remote[S.hstore], sameEntry); });
+  Object.keys(local).concat(Object.keys(remote)).forEach(function (k) {
+    if (k === TSTORE || k === W.hstore || k === P.hstore || merged[k] !== undefined) return;
+    merged[k] = local[k] !== undefined && local[k] !== null ? local[k] : remote[k];
+  });
+  return merged;
+}
+// Merges the bridge's copy into this tab's live one (nothing from either
+// side is discarded), adopts the result, re-renders everything, and pushes
+// the merged superset back so the bridge gains anything it was missing too.
+function mergeAndAdopt(remoteData) {
+  var merged = mergeState(dbCache, remoteData);
+  DB_KEYS.forEach(function (k) { if (merged[k] !== undefined) persistLocal(k, merged[k]); });
+  reloadFromStore();
+  publishState();
+}
+function dbLoad() {
+  return new Promise(function (done) {
+    DB_KEYS.forEach(function (k) { try { var s = localStorage.getItem(k); if (s) { dbCache[k] = JSON.parse(s); dbMode = 'local'; } } catch (e) {} });
+    var finished = false; function fin() { if (!finished) { finished = true; done(); } }
+    setTimeout(fin, 1500);
+    try {
+      var rq = indexedDB.open('line-follower-workbench', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onerror = rq.onblocked = function () { fin(); };
+      rq.onsuccess = function () {
+        dbConn = rq.result; dbMode = 'db';
+        try {
+          var st = dbConn.transaction('kv', 'readonly').objectStore('kv'), cur = st.openCursor();
+          cur.onsuccess = function () {
+            var c = cur.result;
+            if (c) { try { dbCache[c.key] = JSON.parse(c.value); } catch (e) {} c.continue(); }
+            else {
+              // anything only in localStorage gets copied into the database
+              try { var tx = dbConn.transaction('kv', 'readwrite').objectStore('kv'); DB_KEYS.forEach(function (k) { if (dbCache[k] !== undefined) tx.put(JSON.stringify(dbCache[k]), k); }); } catch (e) {}
+              fin();
+            }
+          };
+          cur.onerror = function () { fin(); };
+        } catch (e) { fin(); }
+      };
+    } catch (e) { fin(); }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  });
+}
+
+// ---------------- Sections: wheel balancing (w) and PID tuning (p) keep separate state ----------------
+function mkSec(id, hstore, wstore) { return { id: id, hstore: hstore, wstore: wstore, wiz: null, lastV: null, current: null, runs: [] }; }
+var W = mkSec('w', 'lf-wheel-history-v2', 'lf-wheel-wiz-v2');
+var P = mkSec('p', 'lf-pid-history-v2', 'lf-pid-wiz-v2');
+var SECS = { w: W, p: P };
+var lastSec = 'p';
+var SAMPLE_RUN1 = `13:06:39.865 -> LAST RUN: 9.0 s, ended by switch opened
+13:06:39.898 -> settings: kp 0.0400  ki 0.0000  kd 0.0010  base 75  trim 0  slow 0.00
+13:06:39.930 -> error (0 = centered, 2000 = outermost sensor): average 200  worst 500
+13:06:39.997 -> swings across the line: 0 (0.0 per second)  line lost: 0  bars seen: 0
+13:06:40.063 -> average steering: -8  (near 0 on a straight when trim is right; + = kept steering right)
+13:06:40.165 -> trace, worst error every 100 ms (+ = line was right of center):
+13:06:40.229 -> 0 0 0 0 0 0 0 0 0 -496 -496 -496 -496 -496 -496
+13:06:40.297 -> 0 -496 -496 0 -496 -496 0 -496 -496 -496 -496 -496 0 -496 0
+13:06:40.395 -> 0 -496 -496 -496 -496 -496 -496 -496 -496 0 -496 -496 0 -496 0
+13:06:40.429 -> -496 -496 0 0 0 -496 -496 0 -496 -496 -496 -496 -496 -496 -496
+13:06:40.497 -> -496 -496 -496 -496 -496 -496 -496 -496 -496 -496 -496 -496 -496 -496 0
+13:06:40.562 -> -496 -496 0 -496 -496 0 -496 -496 0 0 0 -496 -496 0 -496
+13:06:40.638 -> -496`;
+var SAMPLE_RUN2 = `13:09:18.670 -> LAST RUN: 6.2 s, ended by switch opened
+13:09:18.704 -> settings: kp 0.0400  ki 0.0000  kd 0.0010  base 90  trim -21  slow 0.00
+13:09:18.770 -> error (0 = centered, 2000 = outermost sensor): average 336  worst 1500
+13:09:18.869 -> swings across the line: 1 (0.2 per second)  line lost: 0  bars seen: 0
+13:09:18.937 -> average steering: 11  (near 0 on a straight when trim is right; + = kept steering right)
+13:09:19.003 -> trace, worst error every 100 ms (+ = line was right of center):
+13:09:19.069 -> 0 0 0 0 0 0 0 496 496 496 496 992 992 496 496
+13:09:19.137 -> 496 0 496 496 0 0 496 496 992 496 0 496 496 496 496
+13:09:19.170 -> 496 0 496 992 992 496 0 0 496 496 0 496 0 496 496
+13:09:19.269 -> 496 496 496 496 496 496 496 496 496 496 0 496 496 496 -496
+13:09:19.317 -> -496 -1488 -1488`;
+
+function loadWiz(S) { var o = lsGet(S.wstore); if (o && o.st) { S.wiz = o.st; S.lastV = o.v || null; } }
+function saveWiz(S) { lsSet(S.wstore, { st: S.wiz, v: S.lastV }); }
+function entry(r, label) {
+  return { label: label, speed: r.speed, kp: r.kp, kd: r.kd, trim: r.trim, avgErr: r.avgErr, worst: r.worst, sps: r.swingsPerS, lost: r.lost, steer: r.avgSteer, dur: r.dur, why: r.why, trimRun: r.trimRun && r.trimRun.ok ? (r.trimRun.from + '>' + r.trimRun.to) : '', mem: r.mem ? r.mem + ' ' + r.fast : '' };
+}
+function sameEntry(a, b) { return ['speed', 'kp', 'kd', 'trim', 'avgErr', 'worst', 'sps', 'lost', 'steer', 'dur', 'why'].every(function (k) { return a[k] === b[k]; }); }
+
+// ---------------- Track times ----------------
+var TSTORE = 'lf-times-v1', times = [];
+function parseTime(s) {
+  s = String(s).trim();
+  var m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(s); if (m) return +m[1] * 60 + +m[2];
+  if (/^\d+(\.\d+)?$/.test(s)) return +s;
+  return null;
+}
+function fmtT(t) { if (t >= 60) { var r = t - Math.floor(t / 60) * 60; return Math.floor(t / 60) + ':' + (r < 10 ? '0' : '') + r.toFixed(2); } return t.toFixed(2); }
+function addTime(t, src, label, key) {
+  if (!(t > 0)) return;
+  if (key && times.some(function (x) { return x.key === key; })) return;
+  times.push({ t: Math.round(t * 100) / 100, src: src, label: label || '', key: key || '', at: nowHM() });
+  lsSet(TSTORE, times); renderTimes();
+}
+function maybeTime(r) {
+  if (!$('tt-auto').checked) return;
+  if (r.lost === 0 && /switch opened|stop command/.test(r.why) && r.dur >= 3 && !r.trimRun && r.mem !== 'TRAIN') {
+    addTime(r.dur, 'run', 'speed ' + r.speed + (r.mem === 'RUN' ? ', map fast ' + r.fast + ' look ' + r.look : '') + ', kp ' + r.kp + ', kd ' + r.kd, 'run|' + runKey(r));
+  }
+}
+function renderTimes() {
+  var ts = times.map(function (x) { return x.t; });
+  var best = ts.length ? Math.min.apply(null, ts) : null;
+  var last5 = ts.slice(-5), avg = last5.length ? last5.reduce(function (a, b) { return a + b; }, 0) / last5.length : null;
+  $('tt-tiles').innerHTML =
+    '<div class="tt-tile best"><b>Best</b><span>' + (best === null ? '-' : fmtT(best) + ' s') + '</span></div>' +
+    '<div class="tt-tile"><b>Latest</b><span>' + (ts.length ? fmtT(ts[ts.length - 1]) + ' s' : '-') + '</span></div>' +
+    '<div class="tt-tile"><b>Average of last 5</b><span>' + (avg === null ? '-' : fmtT(avg) + ' s') + '</span></div>' +
+    '<div class="tt-tile"><b>Times logged</b><span>' + ts.length + '</span></div>';
+  var t = $('tt-table');
+  if (!times.length) { t.innerHTML = '<tr><td class="note">No times yet. Finished runs and lap times show up here, or add one by hand.</td></tr>'; }
+  else {
+    var h = '<thead><tr><th>#</th><th>Time</th><th>From</th><th>Note</th><th>At</th><th></th></tr></thead><tbody>';
+    times.forEach(function (x, i) {
+      h += '<tr' + (x.t === best ? ' class="best"' : '') + '><td>' + (i + 1) + '</td><td class="num">' + fmtT(x.t) + ' s</td><td>' + esc(x.src) + '</td><td>' + esc(x.label) + '</td><td>' + esc(x.at) + '</td><td><button type="button" data-tdel="' + i + '" aria-label="Delete time ' + (i + 1) + '">Delete</button></td></tr>';
+    });
+    t.innerHTML = h + '</tbody>';
+  }
+  // trend chart
+  var c = $('tt-chart');
+  if (ts.length < 2) { c.innerHTML = '<p class="note">The trend chart appears after two times.</p>'; return; }
+  var Wd = 420, H = 150, L = 40, R = 10, T = 10, B = 22;
+  var lo = Math.min.apply(null, ts), hi = Math.max.apply(null, ts), pad = (hi - lo) * 0.15 || 1;
+  lo -= pad; hi += pad;
+  function X(i) { return L + (Wd - L - R) * i / (ts.length - 1); }
+  function Y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
+  var s = '<svg class="chart" style="min-width:300px" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Track times, run by run. Best ' + fmtT(best) + ' seconds">';
+  [lo + pad, (lo + hi) / 2, hi - pad].forEach(function (g) {
+    s += '<line class="grid" x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(g).toFixed(1) + '" y2="' + Y(g).toFixed(1) + '"/><text class="lbl" x="' + (L - 4) + '" y="' + (Y(g) + 4).toFixed(1) + '" text-anchor="end">' + g.toFixed(1) + '</text>';
+  });
+  s += '<polyline class="trace" points="' + ts.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ') + '"/>';
+  ts.forEach(function (v, i) { s += '<circle class="end" cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (v === best ? 5 : 3) + '"/>'; });
+  s += '<text class="lbl" x="' + L + '" y="' + (H - 6) + '">run 1</text><text class="lbl" x="' + (Wd - R) + '" y="' + (H - 6) + '" text-anchor="end">run ' + ts.length + '</text></svg>';
+  c.innerHTML = s;
+}
+function initTimes() {
+  var saved = lsGet(TSTORE); if (saved && saved.length) times = saved;
+  renderTimes();
+  function addManual() {
+    var t = parseTime($('tt-time').value);
+    if (t === null || t <= 0) { toast('Enter a time like 12.4 or 1:05.2'); return; }
+    addTime(t, 'manual', $('tt-label').value.trim(), '');
+    $('tt-time').value = ''; $('tt-label').value = '';
+  }
+  $('tt-addbtn').addEventListener('click', addManual);
+  $('tt-time').addEventListener('keydown', function (e) { if (e.key === 'Enter') addManual(); });
+  $('tt-table').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tdel]'); if (!b) return;
+    times.splice(parseInt(b.getAttribute('data-tdel'), 10), 1); lsSet(TSTORE, times); renderTimes();
+  });
+  $('tt-clear').addEventListener('click', function () { times = []; lsSet(TSTORE, times); renderTimes(); });
+  $('tt-copy').addEventListener('click', function () {
+    copyText(['#\ttime_s\tfrom\tnote\tat'].concat(times.map(function (x, i) { return [i + 1, x.t, x.src, x.label, x.at].join('\t'); })).join('\n'));
+  });
+}
+
+// ---------------- Numbers, chart, history (per section) ----------------
+function fact(label, value, unit) { return '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</dd></div>'; }
+function renderFacts(S, r) {
+  var h = '';
+  h += fact('Duration', r.dur.toFixed(1), 's') + fact('Ended by', r.why) + fact('Speed', r.speed) + fact('Trim', r.trim) + fact('kp / kd', r.kp + ' / ' + r.kd);
+  h += fact('Average error', r.avgErr, 'of 2000') + fact('Worst error', r.worst, 'of 2000') + fact('Swings', r.swingsPerS.toFixed(1), 'per s') + fact('Line lost', r.lost, 'times');
+  h += fact('Avg steering', (r.avgSteer > 0 ? '+' : '') + r.avgSteer, 'PWM');
+  if (r.period) h += fact('Wobble period', r.period.toFixed(2), 's');
+  if (r.bars) h += fact('Bars seen', r.bars);
+  if (r.mem) h += fact('Memory', r.mem + ', fast ' + r.fast + ', look ' + r.look);
+  $(S.id + '-facts').innerHTML = h;
+}
+function renderChart(S, r) {
+  var d = r.trace, box = $(S.id + '-chart');
+  if (!d.length) { box.innerHTML = '<p class="note">This log has no trace.</p>'; $(S.id + '-chartnote').textContent = ''; return; }
+  var Wd = 640, H = 230, L = 46, R = 14, T = 12, B = 30;
+  var peak = 0; d.forEach(function (v) { peak = Math.max(peak, Math.abs(v)); });
+  var ymax = Math.max(1000, Math.ceil(peak / 500) * 500);
+  var n = d.length, step = r.step, total = n * step;
+  function X(i) { return L + (Wd - L - R) * (n === 1 ? 0 : i / (n - 1)); }
+  function Y(v) { return T + (H - T - B) * (1 - (v + ymax) / (2 * ymax)); }
+  var s = '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Line error over time, from ' + (-ymax) + ' to ' + ymax + '">';
+  for (var g = -ymax; g <= ymax; g += 500) {
+    s += '<line class="' + (g === 0 ? 'zero' : 'grid') + '" x1="' + L + '" x2="' + (Wd - R) + '" y1="' + Y(g).toFixed(1) + '" y2="' + Y(g).toFixed(1) + '"/>';
+    if (g % 1000 === 0) s += '<text class="lbl" x="' + (L - 6) + '" y="' + (Y(g) + 4).toFixed(1) + '" text-anchor="end">' + (g > 0 ? '+' : '') + g + '</text>';
+  }
+  var pts = d.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); });
+  s += '<polygon class="area" points="' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' ' + pts.join(' ') + ' ' + X(n - 1).toFixed(1) + ',' + Y(0).toFixed(1) + '"/>';
+  s += '<polyline class="trace" points="' + pts.join(' ') + '"/>';
+  s += '<circle class="end" cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(d[n - 1]).toFixed(1) + '" r="3.5"/>';
+  for (var k = 0; k <= 5; k++) {
+    var tx = L + (Wd - L - R) * k / 5;
+    s += '<text class="lbl" x="' + tx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="' + (k === 0 ? 'start' : k === 5 ? 'end' : 'middle') + '">' + (total * k / 5 / 1000).toFixed(1) + ' s</text>';
+  }
+  box.innerHTML = s + '</svg>';
+  $(S.id + '-chartnote').textContent = 'Above zero: the line was to the right of the car. Each point is the worst error in a ' + step + ' ms slice. A steady offset on a straight means the wheels are unbalanced; a final jump means a corner.';
+}
+function renderHist(S) {
+  var t = $(S.id + '-hist');
+  if (!S.runs.length) { t.innerHTML = '<tr><td class="note">No runs yet. Paste a log and press "Use this run" or "Add to history only".</td></tr>'; return; }
+  var h = '<thead><tr><th>#</th><th>Source</th><th>Speed</th><th>kp</th><th>kd</th><th>Trim</th><th>Avg err</th><th>Worst</th><th>Swings/s</th><th>Lost</th><th>Avg steer</th><th>Secs</th><th>Ended by</th></tr></thead><tbody>';
+  S.runs.forEach(function (e, i) {
+    h += '<tr><td>' + (i + 1) + '</td><td>' + esc(e.label) + '</td><td class="num">' + e.speed + '</td><td class="num">' + e.kp + '</td><td class="num">' + e.kd + '</td><td class="num">' + e.trim + '</td><td class="num">' + e.avgErr + '</td><td class="num">' + e.worst + '</td><td class="num">' + e.sps.toFixed(1) + '</td><td class="num">' + e.lost + '</td><td class="num">' + (e.steer > 0 ? '+' : '') + e.steer + '</td><td class="num">' + e.dur.toFixed(1) + '</td><td>' + esc(e.why) + (e.trimRun ? ' (trim ' + esc(e.trimRun.replace('>', ' to ')) + ')' : '') + (e.mem ? ' (' + esc(e.mem) + ')' : '') + '</td></tr>';
+  });
+  t.innerHTML = h + '</tbody>';
+}
+function histTsv(S) {
+  var rows = [['#', 'source', 'speed', 'kp', 'kd', 'trim', 'avg_err', 'worst', 'swings_per_s', 'lost', 'avg_steer', 'secs', 'ended_by']];
+  S.runs.forEach(function (e, i) { rows.push([i + 1, e.label, e.speed, e.kp, e.kd, e.trim, e.avgErr, e.worst, e.sps, e.lost, e.steer, e.dur, e.why]); });
+  return rows.map(function (r) { return r.join('\t'); }).join('\n');
+}
+function pushHist(S, r, label) {
+  var e = entry(r, label);
+  if (S.runs.some(function (h) { return sameEntry(h, e); })) return false;
+  S.runs.push(e); lsSet(S.hstore, S.runs); renderHist(S); return true;
+}
+
+// ---------------- Trim calculator (wheel section) and Z-N (PID section) ----------------
+var trimCalc = null;
+function renderTrimCalc(r) {
+  var tr = r.trimRun;
+  if (tr && tr.ok) { $('t-avg').value = tr.avg; $('t-trim').value = tr.from; } else { $('t-avg').value = r.avgSteer; $('t-trim').value = r.trim; }
+  $('t-speed').value = r.speed; $('t-use').dataset.touched = ''; $('t-result').textContent = ''; calcTrim();
+}
+function calcTrim() {
+  var avg = parseFloat($('t-avg').value), sp = parseFloat($('t-speed').value), tr = parseFloat($('t-trim').value);
+  var chip = $('t-chip'), f = $('t-formula'), use = $('t-use');
+  if (isNaN(avg) || isNaN(sp) || isNaN(tr) || sp <= 0) { trimCalc = null; chip.textContent = 'Fill in all three'; chip.className = 'chip info'; f.textContent = ''; $('t-calc').textContent = 'Paste a log above, or fill in the three numbers, and the trim works itself out.'; return; }
+  var s = trimSuggestion(avg, sp, tr); trimCalc = s.value;
+  var bal = Math.abs(avg) <= 2;
+  chip.textContent = bal ? 'Balanced' : 'Adjust'; chip.className = 'chip ' + (bal ? 'good' : 'warn');
+  $('t-calc').textContent = 'Calculated: ' + (s.value > 0 ? '+' : '') + s.value + (use.dataset.touched ? '  (you typed over it)' : '');
+  if (!use.dataset.touched) use.value = s.value;
+  f.textContent = tr + ' + 200 x ' + avg + ' / ' + sp + ' = ' + s.raw.toFixed(1) + (s.clamped ? '  (limited to -30..30)' : '');
+}
+function useTrim() {
+  var v = parseFloat($('t-use').value);
+  if (isNaN(v) || v < -30 || v > 30) { toast('Trim must be a number from -30 to 30'); return; }
+  v = Math.round(v); $('t-use').value = v;
+  var where = [];
+  if (W.wiz) { W.wiz = setValues(W.wiz, { trim: v }); W.lastV = { level: 'info', title: 'Using trim ' + v, why: 'The guide now expects trim ' + v + ' on the car.' }; saveWiz(W); renderWheel(); where.push('wheel guide'); }
+  if (P.wiz) { P.wiz = setValues(P.wiz, { trim: v }); P.lastV = { level: 'info', title: 'Trim set to ' + v, why: 'Taken from the trim calculator. The guide now expects trim ' + v + ' on the car.' }; saveWiz(P); renderPid(); where.push('PID guide'); }
+  var msg = 'Trim ' + v + (where.length ? ' is now in the ' + where.join(' and ') : ' is ready') + '. ';
+  if (ser.open) { sendAll(['trim ' + v, 'save']); msg += 'Sent to the car and saved.'; }
+  else msg += 'The car is not connected: send "trim ' + v + '" then "save" when it is (Copy command gives you the text).';
+  $('t-result').textContent = msg; toast('Using trim ' + v);
+}
+function renderZn() {
+  var ku = parseFloat($('z-ku').value), tu = parseFloat($('z-tu').value), el = $('zn-out'), z = zn(ku, tu);
+  if (!z) { el.innerHTML = '<p class="note">Enter both numbers to get starting gains.</p>'; return; }
+  function block(name, o) { return '<div><strong>' + name + '</strong>' + cmdRow('kp ' + nice(o.kp)) + cmdRow('ki ' + nice(o.ki)) + cmdRow('kd ' + nice(o.kd)) + '</div>'; }
+  el.innerHTML = block('Gentle (start here)', z.gentle) + block('Classic', z.classic);
+}
+function renderNext(r) {
+  var n = nextStep(r), el = $('p-next');
+  el.className = 'panel next ' + n.level;
+  var label = { good: 'Looks good', warn: 'Adjust', bad: 'Problem', info: 'Note' }[n.level];
+  var h = '<h3>Quick read of this log</h3><span class="chip ' + n.level + '">' + label + '</span><h2>' + esc(n.title) + '</h2><p>' + esc(n.why) + '</p>';
+  if (n.cmds.length || n.alt.length) {
+    h += '<div class="cmds">';
+    n.cmds.forEach(function (c) { h += cmdRow(c, 'send this'); });
+    n.alt.forEach(function (c) { h += cmdRow(c, 'or this'); });
+    h += '</div>';
+  }
+  if (n.note) h += '<p class="note">' + esc(n.note) + '</p>';
+  h += '<p class="note">Change one number per run. These are rules of thumb: trust the next log over this page.</p>';
+  el.innerHTML = h;
+}
+
+// ---------------- Car connection (Web Serial) ----------------
+var ser = { mode: 'usb', ws: null, port: null, writer: null, reader: null, loopP: null, open: false, booting: false, afterBoot: null, bootT: null, bootT2: null,
+  buf: '', statBuf: [], want: false, autoUse: false, cap: null, statWait: null, pollT: null, tele: false, last: null, known: null };
+var enc = new TextEncoder();
+var term = [], termDirty = false;
+
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function termAdd(txt, cls) {
+  term.push({ t: txt, c: cls || '' });
+  if (term.length > 400) term.splice(0, term.length - 400);
+  if (!termDirty) { termDirty = true; requestAnimationFrame(renderTerm); }
+}
+function renderTerm() {
+  termDirty = false;
+  var el = $('term'), near = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.innerHTML = term.map(function (l) { return '<div class="' + l.c + '">' + esc(l.t) + '</div>'; }).join('');
+  if (near) el.scrollTop = el.scrollHeight;
+}
+function setConn(level, text, note) {
+  var chip = $('conn-chip'); chip.className = 'chip ' + level; chip.textContent = text; chip.style.margin = '0';
+  if (note !== undefined) $('c-note').textContent = note;
+  var on = ser.open;
+  document.body.classList.toggle('connected', on);
+  $('c-connect').hidden = on; $('c-disconnect').hidden = !on; $('dash').hidden = !on;
+}
+var NOTE_IDLE = 'Needs Chrome or Edge on a computer. Close the Arduino Serial Monitor first, because only one program can use the USB port. Connecting restarts the car\'s board, so it takes about 3 seconds to wake up. Unsaved settings are lost on a restart: press save.';
+var NOTE_BRIDGE_IDLE = 'Start bridge.py first (see the bridge/ folder), then press Connect. This does not reset the car, so nothing is lost; other programs (including Claude) can share the same connection.';
+
+var sensHist = [], histDirty = false, SENS_W = [-2000, -1000, 0, 1000, 2000];
+function showSensors(mask) {
+  var dots = $('sens').querySelectorAll('i'), n = 0, tot = 0;
+  for (var i = 0; i < 5; i++) { var on = mask.charAt(i) === '#'; dots[i].className = on ? 'on' : ''; if (on) { n++; tot += SENS_W[i]; } }
+  $('sens').classList.remove('dim');
+  var err = n ? Math.round(tot / n) : null;
+  $('s-count').textContent = n; $('s-err').textContent = err === null ? 'no line' : (err > 0 ? '+' : '') + err;
+  var groups = 0, prevOn = false;
+  for (var j = 0; j < 5; j++) { var o = mask.charAt(j) === '#'; if (o && !prevOn) groups++; prevOn = o; }
+  $('s-note').textContent = groups > 1 ? 'split line: follows the side it was on' : (n >= 4 ? 'looks like a cross bar' : (n === 0 ? 'line lost' : ''));
+  ['s-mark', 'rp-mark'].forEach(function (id) { var mk = $(id); if (err === null) mk.setAttribute('opacity', '0'); else { mk.setAttribute('opacity', '1'); mk.setAttribute('cx', (200 + err / 2000 * 190).toFixed(1)); } });
+  var rd = $('rp-sens').querySelectorAll('i');
+  for (var k = 0; k < 5; k++) rd[k].className = mask.charAt(k) === '#' ? 'on' : '';
+  $('rp-err').textContent = $('s-err').textContent;
+  sensHist.push(err); if (sensHist.length > 150) sensHist.shift();
+  if (!histDirty) { histDirty = true; requestAnimationFrame(drawHist); }
+}
+function drawHist() {
+  histDirty = false;
+  var pts = [], segs = [], n = sensHist.length, off = 150 - n;
+  sensHist.forEach(function (v, i) {
+    if (v === null) { if (pts.length) { segs.push(pts.join(' ')); pts = []; } return; }
+    pts.push(((off + i) / 149 * 400).toFixed(1) + ',' + (30 - v / 2000 * 26).toFixed(1));
+  });
+  if (pts.length) segs.push(pts.join(' '));
+  $('s-line').setAttribute('points', segs.length ? segs[segs.length - 1] : '');
+}
+var TILE_RANGE = { speed: [0, 255, 1], kp: [0, 1, 0.001], kd: [0, 1, 0.0005], trim: [-30, 30, 1], delay: [0, 30, 1],
+  fast: [0, 255, 1], look: [0, 10, 1], laps: [1, 20, 1], bars: [1, 12, 1] };
+function statTile(label, v) { return '<div class="tile"><b>' + esc(label) + '</b><span>' + esc(v) + '</span></div>'; }
+function editTile(key, label, v) {
+  if (v === undefined) return '';
+  var r = TILE_RANGE[key];
+  return '<div class="tile edit"><b>' + esc(label) + '</b><input type="number" class="tile-input" data-set="' + key + '" value="' + esc(v) +
+    '" step="' + r[2] + '" min="' + r[0] + '" max="' + r[1] + '"></div>';
+}
+function renderTiles(p) {
+  if (!document.activeElement || !document.activeElement.closest('#tiles')) {
+    var h = editTile('speed', 'speed', p.speed) + editTile('kp', 'kp', p.kp) + editTile('kd', 'kd', p.kd) + editTile('trim', 'trim', p.trim) + editTile('delay', 'delay (s)', p.delay);
+    h += statTile('car', p.running ? 'RUNNING' : 'stopped') + statTile('switch', p.switchClosed ? 'closed' : 'open');
+    $('tiles').innerHTML = h;
+  }
+  if (p.laps !== undefined && document.activeElement !== $('m-laps')) $('m-laps').value = p.laps;
+  if (!document.activeElement || !document.activeElement.closest('#mtiles')) {
+    var mh = '';
+    if (p.memory) mh += statTile('memory', p.memory) + statTile('map', p.map ? 'saved' : 'none');
+    mh += editTile('fast', 'fast', p.fast) + editTile('look', 'look', p.look) + editTile('laps', 'laps', p.laps) + editTile('bars', 'bars', p.bars);
+    if (p.memory) mh += statTile('at power-up', p.bootmode || '-');
+    $('mtiles').innerHTML = mh;
+  }
+}
+
+// ---- Dials: steering rules that live in the car's RAM ----
+var DIAL_DEFAULT = { curve: true, diamond: true, patch: true, split: true, steer: true, after: 0, dia: 400, lost: 1500, grace: 150, auto: true };
+function dialState() {
+  var d = lsGet('lf-dials-v1') || {}, o = {};
+  Object.keys(DIAL_DEFAULT).forEach(function (k) { o[k] = d[k] !== undefined ? d[k] : DIAL_DEFAULT[k]; });
+  return o;
+}
+function dialSave() {
+  var o = {};
+  document.querySelectorAll('[data-dial]').forEach(function (el) { o[el.getAttribute('data-dial')] = el.checked; });
+  var prev = dialState();
+  function pick(id, k, lo, hi) { var v = parseInt($(id).value, 10); return (isFinite(v) && v >= lo && v <= hi) ? v : prev[k]; }
+  o.after = pick('dl-after', 'after', 0, 20); o.dia = pick('dl-dia', 'dia', 0, 2000); o.lost = pick('dl-lost', 'lost', 200, 5000); o.grace = pick('dl-grace', 'grace', 0, 1000);
+  o.auto = $('dl-auto').checked;
+  lsSet('lf-dials-v1', o);
+}
+function dialCmd(k, on) { return k === 'steer' ? 'steer ' + (on ? 'inner' : 'both') : k + ' ' + (on ? 'on' : 'off'); }
+function dialCommands(all) {
+  var d = dialState(), c = [];
+  ['curve', 'diamond', 'patch', 'split', 'steer'].forEach(function (k) { c.push(dialCmd(k, d[k])); });
+  if (isFinite(d.after)) c.push('diamond after ' + d.after);
+  if (isFinite(d.dia)) c.push('diamond ' + d.dia);
+  if (isFinite(d.lost) && d.lost >= 200 && d.lost <= 5000) c.push('lost ' + d.lost + (isFinite(d.grace) ? ' ' + d.grace : ''));
+  return c;
+}
+function sendDials() {
+  if (!ser.open) { toast('Connect to the car first'); return Promise.resolve(); }
+  var cmds = dialCommands(true), chain = Promise.resolve();
+  cmds.forEach(function (c) { chain = chain.then(function () { return sendLine(c); }).then(function () { return sleep(120); }); });
+  return chain.then(function () { toast('Dials sent'); });
+}
+function initDials() {
+  var d = dialState();
+  document.querySelectorAll('[data-dial]').forEach(function (el) { el.checked = !!d[el.getAttribute('data-dial')]; });
+  if (isFinite(d.after)) $('dl-after').value = d.after; if (isFinite(d.dia)) $('dl-dia').value = d.dia; if (isFinite(d.lost)) $('dl-lost').value = d.lost; if (isFinite(d.grace)) $('dl-grace').value = d.grace;
+  $('dl-auto').checked = !!d.auto;
+  $('dials').addEventListener('change', function (e) {
+    var el = e.target.closest('[data-dial]'); if (!el) return;
+    dialSave(); sendLine(dialCmd(el.getAttribute('data-dial'), el.checked));
+  });
+  $('dl-auto').addEventListener('change', dialSave);
+  $('dl-now').addEventListener('click', function () { dialSave(); sendDials(); });
+  $('dash').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dnum]'); if (!b) return;
+    var k = b.getAttribute('data-dnum'); dialSave();
+    function num(id, lo, hi, name) { var v = Number($(id).value); if ($(id).value.trim() === '' || isNaN(v) || v < lo || v > hi) { toast(name + ' must be ' + lo + ' to ' + hi); return null; } return v; }
+    var cmd = null, v, w;
+    if (k === 'after') { v = num('dl-after', 0, 20, 'Diamond bar number'); if (v !== null) cmd = 'diamond after ' + v; }
+    else if (k === 'dia') { v = num('dl-dia', 0, 2000, 'Diamond straight time'); if (v !== null) cmd = 'diamond ' + v; }
+    else if (k === 'lost') { v = num('dl-lost', 200, 5000, 'Stop time'); w = num('dl-grace', 0, 1000, 'Count-as-lost time'); if (v !== null && w !== null) cmd = 'lost ' + v + ' ' + w; }
+    else if (k === 'str') { v = num('dl-str', 0.5, 5, 'Straight test'); if (v !== null) cmd = 'straight ' + v; }
+    if (cmd) sendLine(cmd);
+  });
+}
+function gotStatus(p) {
+  ser.last = p; renderTiles(p); updateRunBtn(p.running);
+  if (ser.statWait) { var w = ser.statWait; ser.statWait = null; clearTimeout(w.t); w.res(p); }
+  if (ser.booting) { ser.booting = false; clearTimeout(ser.bootT); clearTimeout(ser.bootT2); setConn('good', 'Connected'); if (dialState().auto) setTimeout(sendDials, 400); }
+  if (ser.afterBoot) { var f = ser.afterBoot; ser.afterBoot = null; f(); }
+}
+function updateRunBtn(running) {
+  var b = $('run-toggle'); if (!b) return;
+  b.textContent = running ? 'Stop run' : 'Start run';
+  b.className = 'runbtn ' + (running ? 'danger' : 'primary');
+}
+function onLine(l) {
+  if (/^[#.]{5}$/.test(l)) { showSensors(l); return; }
+  if (!l.trim() || /^DRIVE L=/.test(l)) return;
+  var tele = parseTeleLine(l);
+  if (tele) {
+    showSensors(tele.mask); rpTele(tele);
+    if (runId) runTele.push({ ms: Math.round(performance.now() - runT0), mask: tele.mask, err: tele.err, corr: tele.corr, L: tele.L, R: tele.R, seg: tele.seg });
+  }
+  termAdd(l);
+  if (/STOPPED|Line lost/i.test(l)) {
+    var why = /Line lost/i.test(l) ? 'line-lost' : 'stopped'; updateRunBtn(false);
+    if (runActive) rpOnStop(why, finishRunCapture(why));   // only once per run
+  }
+  else if (/^(SWITCH )?GO$/.test(l)) { updateRunBtn(true); startRunCapture(); if (!$('runpop').open) openRunPop(); rpOnGo(); }   // open the live view for every run, however it was started
+  var lm = /^Lap (\d+): ([\d.]+) s/.exec(l); if (lm) addTime(parseFloat(lm[2]), 'lap', 'lap ' + lm[1] + ' (live)', 'lap|' + Date.now());
+  if (ser.cap) capLine(l);
+  ser.statBuf.push(l); if (ser.statBuf.length > 14) ser.statBuf.shift();
+  if (/\bbootmode=\w+\s+delay=\d+/.test(l))   // last status line (old sketches also print 'autostart=' before it)
+     { var p = parseStatus(ser.statBuf.join('\n')); if (p) gotStatus(p); }
+}
+function feed(chunk) {
+  ser.buf += chunk;
+  if (ser.buf.length > 4000) ser.buf = ser.buf.slice(-2000);
+  var parts = ser.buf.split('\n'); ser.buf = parts.pop();
+  parts.forEach(function (l) { onLine(l.replace(/\r$/, '')); });
+}
+
+function sendLine(c, quiet) {
+  var cmd = c.trim();
+  if (cmd === 'tele on') { ser.tele = true; stopPoll(); } else if (cmd === 'tele off') { ser.tele = false; startPoll(); }
+  if (ser.mode === 'bridge') {
+    if (!ser.open || !ser.ws) return Promise.resolve(false);
+    try { ser.ws.send(JSON.stringify({ type: 'send', data: cmd })); if (!quiet) termAdd('> ' + cmd, 'tx'); return Promise.resolve(true); }
+    catch (e) { termAdd('! could not send: ' + e.message, 'err'); return Promise.resolve(false); }
+  }
+  if (!ser.open || !ser.writer) return Promise.resolve(false);
+  return ser.writer.write(enc.encode(cmd + '\n')).then(function () { if (!quiet) termAdd('> ' + cmd, 'tx'); return true; },
+    function (e) { termAdd('! could not send: ' + e.message, 'err'); return false; });
+}
+var sending = false;
+function sendAll(cmds) {
+  if (sending) { toast('Still sending'); return Promise.resolve(); }
+  if (!ser.open) { toast('Connect to the car first'); return Promise.resolve(); }
+  sending = true;
+  var chain = Promise.resolve();
+  cmds.forEach(function (c) { chain = chain.then(function () { return sendLine(c); }).then(function () { return sleep(350); }); });
+  return chain.then(function () { return sendLine('status'); }).then(function () { sending = false; toast('Sent ' + cmds.length + ' commands'); }, function () { sending = false; });
+}
+function readStatus() {
+  if (!ser.open) { toast('Connect to the car first'); return Promise.resolve(null); }
+  return new Promise(function (res) {
+    var w = { res: res, t: setTimeout(function () { if (ser.statWait === w) ser.statWait = null; res(null); }, 2500) };
+    ser.statWait = w; sendLine('status', true);
+  });
+}
+
+// Capture the output of the `log` command: from "LAST RUN:" until the car goes quiet.
+function capLine(l) {
+  var c = ser.cap;
+  if (/No run logged/i.test(l)) { c.finish(false, 'There is no run saved on the car yet.'); return; }
+  if (/LAST RUN:/.test(l)) c.started = true;
+  if (c.started) { c.lines.push(l); clearTimeout(c.t); c.t = setTimeout(function () { c.finish(true); }, 700); }
+}
+// The bare capture: send 'log', collect lines from "LAST RUN:" until the car goes
+// quiet, resolve the raw text (or null). Shared by readLog() (wizard paste-box) and
+// recordRunLogEntry() (the general run-log history) - same underlying mechanism,
+// just different things done with the result.
+function captureLogText() {
+  if (!ser.open) return Promise.resolve(null);
+  if (ser.cap) return Promise.resolve(null);
+  return new Promise(function (res) {
+    stopPoll();
+    var c = { lines: [], started: false, t: null, hard: null };
+    c.finish = function (ok) {
+      clearTimeout(c.t); clearTimeout(c.hard); clearTimeout(c.retry); if (ser.cap === c) ser.cap = null; startPoll();
+      res(ok ? c.lines.join('\n') : null);
+    };
+    c.hard = setTimeout(function () { c.finish(c.started); }, 9000);
+    c.retry = setTimeout(function () { if (!c.started && ser.cap === c) sendLine('log', true); }, 3000);
+    ser.cap = c;
+    sendLine('log');
+  });
+}
+function readLog(useAfter, S) {
+  S = S || SECS[lastSec] || P;
+  if (!ser.open) { toast('Connect to the car first'); return Promise.resolve(null); }
+  if (ser.cap) { toast('Already reading the log'); return Promise.resolve(null); }
+  return captureLogText().then(function (text) {
+    if (!text) { toast('No log came back from the car. Check it is connected, then try again.'); return null; }
+    $(S.id + '-input').value = text; analyze(S);
+    if (useAfter && canUse(S) && S.current) useRun(S); else toast('Log read from the car');
+    return text;
+  });
+}
+
+// ---------------- Full run log: every run, not just ones used by a wizard ----------------
+var RUNLOG_STORE = 'lf-runlog-v1', runLog = [];
+function loadRunLog() { runLog = lsGet(RUNLOG_STORE) || []; }
+function recordRunLogEntry(id, cam, teleCount, teleCsvText) {
+  return captureLogText().then(function (text) {
+    var e = { at: nowHM(), runId: id, text: text || null, sum: text ? parseLog(text) : null, cam: cam, teleCount: teleCount || 0, tele: teleCsvText || null };
+    runLog.unshift(e);
+    if (runLog.length > 50) runLog.length = 50;
+    lsSet(RUNLOG_STORE, runLog); renderRunLog();
+    return e;
+  });
+}
+function runSumLine(sum) {
+  if (!sum) return 'No log could be read for this run.';
+  return sum.dur.toFixed(1) + ' s, ended by ' + esc(sum.why) + '. Avg error ' + sum.avgErr + ', worst ' + sum.worst + ', line lost ' + sum.lost + ' time(s).';
+}
+function renderRunLog() {
+  var el = $('runlog-list'); if (!el) return;
+  if (!runLog.length) { el.innerHTML = '<p class="note">No runs logged yet. Every time the car stops, its log and timestamped sensor/motor telemetry (and camera, if it was on) are saved here automatically.</p>'; return; }
+  el.innerHTML = runLog.map(function (e, i) {
+    var hasAny = e.teleCount || (e.cam && (e.cam.hasVideo || (e.cam.stills && e.cam.stills.length)));
+    var label = e.cam && e.cam.hasVideo ? 'View video + data' : (hasAny ? 'View run data' : '');
+    return '<div class="runlog-entry">' +
+      '<div class="row" style="justify-content:space-between"><b>' + esc(e.at) +
+        (e.finished === true ? ' <span class="chip good" style="margin:0">Finished</span>' : e.finished === false ? ' <span class="chip bad" style="margin:0">Did not finish</span>' : '') + '</b><span>' + (hasAny ? '<button type="button" class="sendbtn" data-runlog="' + i + '">' + label + '</button> ' : '') + '<button type="button" class="sendbtn" data-runlog-del="' + i + '" title="Remove this run from the log">Delete</button></span></div>' +
+      '<p class="note" style="margin:4px 0">' + runSumLine(e.sum) + '</p>' +
+      (e.text ? '<details><summary class="note">Full log text</summary><pre class="term" style="height:auto;max-height:200px">' + esc(e.text) + '</pre></details>' : '') +
+      (hasAny ? '<div class="runlog-media" id="runlog-media-' + i + '" hidden></div>' : '') +
+      '</div>';
+  }).join('');
+}
+function toggleRunlogMedia(i) {
+  var e = runLog[i]; if (!e || !e.runId) return;
+  var box = $('runlog-media-' + i); if (!box) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  box.hidden = false;
+  if (box.dataset.built) return;
+  box.dataset.built = '1';
+  var base = '/recordings/' + encodeURIComponent(e.runId) + '/';
+  var h = '';
+  if (e.cam && (e.cam.hasVideo || (e.cam.stills && e.cam.stills.length))) h += '<p class="note">Video and stills are saved to the recordings folder by the bridge. If this just finished, give the upload a few seconds before it appears here.</p>';
+  if (e.cam && e.cam.hasVideo) h += '<video controls style="width:100%;max-width:360px;border-radius:8px;display:block" src="' + base + encodeURIComponent(e.cam.videoFile) + '"></video>';
+  if (e.cam && e.cam.stills && e.cam.stills.length) h += '<div class="runlog-stills">' + e.cam.stills.map(function (f) { return '<img src="' + base + encodeURIComponent(f) + '" loading="lazy">'; }).join('') + '</div>';
+  if (e.teleCount) {
+    var teleHref = e.tele ? URL.createObjectURL(new Blob([e.tele], { type: 'text/csv' })) : (base + 'telemetry.csv');
+    h += '<p><a href="' + teleHref + '" download="telemetry-' + encodeURIComponent(e.runId || i) + '.csv">Download telemetry.csv</a> <span class="note">(' + e.teleCount + ' samples: elapsed ms, sensor mask, error, correction, left/right motor PWM - same clock as the video/stills' + (e.tele ? '' : '; saved to the recordings folder only') + ')</span></p>';
+  }
+  box.innerHTML = h || '<p class="note">Nothing saved for this run.</p>';
+}
+
+function startPoll() {
+  stopPoll();
+  if (!ser.open || ser.tele || !$('c-live').checked) { $('sens').classList.add('dim'); return; }
+  ser.pollT = setInterval(function () { if (!ser.cap && !sending) sendLine('sensors', true); }, 120);
+}
+function stopPoll() { clearInterval(ser.pollT); ser.pollT = null; }
+
+function explainOpenError(e) {
+  var name = (e && e.name) || 'Error', msg = (e && e.message) || String(e);
+  if (name === 'NotFoundError') return ['info', 'Not connected', 'No port chosen. Press Connect and pick the Arduino (it usually shows as "USB-SERIAL CH340" or "Arduino Nano").'];
+  if (name === 'SecurityError' || /permissions policy|disallowed|not allowed/i.test(msg)) return ['warn', 'Blocked here', 'This browser window does not allow USB access (pages inside claude.ai are sandboxed). Open the standalone file of this page in Chrome or Edge and connect there. Pasting logs still works here.'];
+  if (name === 'InvalidStateError' || /already open|busy|in use|access denied|failed to open/i.test(msg)) return ['bad', 'Port busy', 'The port could not be opened. Close the Arduino Serial Monitor (and any other program using it), unplug and re-plug the cable, then try again.'];
+  return ['bad', 'Could not connect', name + ': ' + msg];
+}
+
+async function serConnect(port) {
+  if (!('serial' in navigator)) { setConn('warn', 'Not supported', 'This browser cannot talk to USB devices. Use Chrome or Edge on a computer. Pasting logs still works.'); return; }
+  ser.mode = 'usb';
+  try {
+    if (!port) port = ser.known || await navigator.serial.requestPort();
+    try { await port.open({ baudRate: parseInt($('c-baud').value, 10) || 9600 }); }
+    catch (e1) { if (e1 && e1.name === 'InvalidStateError') { try { await port.close(); await port.open({ baudRate: parseInt($('c-baud').value, 10) || 9600 }); } catch (e2) { throw e1; } } else throw e1; }
+  } catch (e) {
+    ser.known = null;
+    var x = explainOpenError(e); setConn(x[0], x[1], x[2]); return;
+  }
+  ser.known = port; ser.port = port; ser.open = true; ser.booting = true; ser.want = true; ser.buf = ''; ser.statBuf = [];
+  try { ser.writer = port.writable.getWriter(); } catch (e) { serDisconnect(false); setConn('bad', 'Could not connect', e.message); return; }
+  setConn('warn', 'Waking up the car...', 'The board restarts when the port opens. Waiting for it to finish starting.');
+  termAdd('--- connected at ' + (parseInt($('c-baud').value, 10) || 9600) + ' baud ---');
+  ser.loopP = readLoop(port);
+  var useAuto = ser.autoUse; ser.autoUse = false;
+  ser.afterBoot = function () {
+    setConn('good', 'Connected', 'Connected. Restarting the board cleared any setting you had not saved.');
+    startPoll();
+    if (useAuto) { termAdd('--- re-plugged: reading the log ---'); readLog(true, SECS[lastSec] || P); }
+  };
+  ser.bootT = setTimeout(function () { if (ser.booting && ser.open) sendLine('status', true); }, 3200);
+  ser.bootT2 = setTimeout(function () {
+    if (ser.booting && ser.open) { ser.booting = false; setConn('warn', 'No answer', 'The car is not answering. Check the baud rate (9600 for this sketch), that the board is a Nano with the sketch uploaded, and that the Serial Monitor is closed.'); }
+  }, 7500);
+}
+async function readLoop(port) {
+  var dec = new TextDecoder(), lost = false;
+  try {
+    while (port.readable && ser.open) {
+      ser.reader = port.readable.getReader();
+      try { for (;;) { var r = await ser.reader.read(); if (r.done) break; feed(dec.decode(r.value, { stream: true })); } }
+      finally { try { ser.reader.releaseLock(); } catch (e) {} }
+    }
+  } catch (e) { lost = true; }
+  if (ser.open && ser.port === port) { lost = true; }
+  if (lost && ser.open && ser.port === port) serDisconnect(false);
+}
+async function serDisconnect(manual) {
+  var p = ser.port, wasOpen = ser.open;
+  ser.open = false; stopPoll(); clearTimeout(ser.bootT); clearTimeout(ser.bootT2);
+  ser.booting = false; ser.afterBoot = null;
+  if (ser.cap) ser.cap.finish(false, 'The car was disconnected before the log arrived.');
+  if (ser.statWait) { var w = ser.statWait; ser.statWait = null; clearTimeout(w.t); w.res(null); }
+  try { if (ser.reader) await ser.reader.cancel(); } catch (e) {}
+  try { if (ser.loopP) await ser.loopP; } catch (e) {}
+  try { if (ser.writer) ser.writer.releaseLock(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  ser.port = null; ser.writer = null; ser.reader = null; ser.loopP = null; sending = false;
+  if (manual) { ser.want = false; setConn('info', 'Not connected', NOTE_IDLE); termAdd('--- disconnected ---'); }
+  else if (wasOpen) {
+    termAdd('--- car unplugged ---');
+    setConn('info', 'Unplugged', ser.want ? 'The car was unplugged. Plug it back in and this page reconnects by itself' + ($('c-auto').checked ? ', reads the log and feeds it to the guide.' : '.') : NOTE_IDLE);
+  }
+}
+function tryAutoReconnect(port, tries) {
+  if (!ser.want || ser.open) return;
+  ser.autoUse = $('c-auto').checked;
+  serConnect(port).then(function () {
+    if (!ser.open && tries > 0 && ser.want) setTimeout(function () { tryAutoReconnect(port, tries - 1); }, 1000);
+  });
+}
+
+// ---- Bridge transport (bridge.py over WebSocket) - an alternative to direct Web Serial.
+// The bridge owns the car's serial port (Bluetooth or USB) and broadcasts every line to
+// every connected client, so this page and other tools (Claude) can share one connection.
+function bridgeConnect(url) {
+  ser.mode = 'bridge';
+  var ws;
+  try { ws = new WebSocket(url); }
+  catch (e) { setConn('bad', 'Could not connect', 'Bad bridge URL: ' + e.message); return; }
+  ser.ws = ws;
+  setConn('warn', 'Connecting...', 'Connecting to the bridge at ' + url + '.');
+  ws.onopen = function () { termAdd('--- bridge connected: ' + url + ' ---'); };
+  ws.onmessage = function (ev) {
+    var obj; try { obj = JSON.parse(ev.data); } catch (e) { return; }
+    if (obj.type === 'line') { onLine(String(obj.data)); }
+    else if (obj.type === 'error') { termAdd('! ' + obj.why, 'err'); }
+    else if (obj.type === 'note') { applyNote(obj); }
+    else if (obj.type === 'state') {
+      // Either the reply to our own get_state request just after connecting, or an
+      // unprompted push (e.g. Claude imported an old backup into the bridge while
+      // this tab was open). Either way: merge it in, don't just overwrite - picks up
+      // anything that happened elsewhere without losing anything this tab already had.
+      if (obj.data) { mergeAndAdopt(obj.data); termAdd('--- merged with the guide state on the bridge ---'); }
+      else publishState();
+    }
+    else if (obj.type === 'conn') {
+      if (obj.open && !ser.open) {
+        ser.open = true; ser.booting = false; ser.buf = ''; ser.statBuf = [];
+        setConn('good', 'Connected', 'Connected via the bridge (' + (obj.port || '?') + '). This does not reset the car.');
+        startPoll();
+        try { ser.ws.send(JSON.stringify({ type: 'get_state' })); } catch (e) {}
+        var useAuto = ser.autoUse; ser.autoUse = false;
+        if (useAuto) { termAdd('--- reading the log ---'); readLog(true, SECS[lastSec] || P); }
+        else sendLine('status', true);
+      } else if (!obj.open && ser.open) {
+        ser.open = false; stopPoll();
+        if (ser.cap) ser.cap.finish(false, 'The car was disconnected before the log arrived.');
+        if (ser.statWait) { var w = ser.statWait; ser.statWait = null; clearTimeout(w.t); w.res(null); }
+        setConn('warn', 'Car unplugged', 'The bridge lost the car. It will reconnect by itself when the car comes back.');
+      }
+    }
+  };
+  ws.onclose = function () {
+    if (ser.mode !== 'bridge' || ser.ws !== ws) return;
+    var wasOpen = ser.open;
+    ser.open = false; stopPoll(); ser.ws = null; sending = false;
+    if (ser.cap) ser.cap.finish(false, 'The bridge connection closed before the log arrived.');
+    if (ser.want) {
+      setConn('info', 'Bridge disconnected', wasOpen ? 'Lost the connection to the bridge. Retrying...' : 'Could not reach the bridge at ' + url + '. Is bridge.py running? Retrying...');
+      setTimeout(function () { if (ser.want && ser.mode === 'bridge') bridgeConnect(url); }, 2000);
+    } else {
+      setConn('info', 'Not connected', NOTE_BRIDGE_IDLE);
+    }
+  };
+  ws.onerror = function () {};
+}
+function bridgeDisconnect(manual) {
+  if (manual) ser.want = false;
+  if (ser.ws) { var w = ser.ws; ser.ws = null; try { w.close(); } catch (e) {} }
+  ser.open = false; stopPoll(); sending = false;
+  if (manual) { setConn('info', 'Not connected', NOTE_BRIDGE_IDLE); termAdd('--- disconnected ---'); }
+}
+function disconnectCar(manual) { return ser.mode === 'bridge' ? bridgeDisconnect(manual) : serDisconnect(manual); }
+// Applies a {target, which, text} note (sent by a bridge client, e.g. Claude) to an
+// existing entry in the guide's own history, in place - 'latest' (default), a 0-based
+// index, or (for track times only) the entry's own 'key' all work as 'which'.
+function applyNote(n) {
+  var text = String(n.text || '').trim(); if (!text) return;
+  function pick(arr, which) {
+    if (!arr.length) return -1;
+    if (which === 'latest' || which === undefined || which === null) return arr.length - 1;
+    if (typeof which === 'number') return (which >= 0 && which < arr.length) ? which : -1;
+    var i = arr.findIndex(function (x) { return x.key === which; }); return i;
+  }
+  function note(arr, i) { arr[i].label = arr[i].label ? arr[i].label + ' — ' + text : text; }
+  if (n.target === 'time') {
+    var i = pick(times, n.which);
+    if (i < 0) { termAdd('! Claude tried to note a track time that was not found', 'err'); return; }
+    note(times, i); lsSet(TSTORE, times); renderTimes();
+    toast('Claude left a note on a track time'); termAdd('--- note on track time #' + (i + 1) + ': ' + text + ' ---');
+  } else if (n.target === 'wheel' || n.target === 'pid') {
+    var S = n.target === 'wheel' ? W : P, j = pick(S.runs, n.which);
+    if (j < 0) { termAdd('! Claude tried to note a ' + n.target + ' run that was not found', 'err'); return; }
+    note(S.runs, j); lsSet(S.hstore, S.runs); renderHist(S);
+    toast('Claude left a note on a ' + n.target + ' run'); termAdd('--- note on ' + n.target + ' run #' + (j + 1) + ': ' + text + ' ---');
+  }
+}
+// ---------------- Camera: timestamped stills (and a video, if the browser can
+// record one) saved to the bridge for Claude - only while "Record this run" is
+// on, and only between a Start-run and its Stop-run (or an auto-detected
+// line-lost/stop). Nothing streams anywhere; this is purely local capture.
+// A run's id/t0 are shared between telemetry (always captured) and the camera
+// (only if enabled) so a video/stills and the telemetry.csv from the same run
+// line up on the exact same elapsed-ms clock.
+var runId = null, runT0 = 0, runTele = [];
+function parseTeleLine(l) {
+  var m = /^([#.]{5})\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)(?:\s+(\d+))?$/.exec(l);
+  return m ? { mask: m[1], err: +m[2], corr: +m[3], L: +m[4], R: +m[5], seg: m[6] !== undefined ? +m[6] : null } : null;
+}
+function teleCsv(rows) {
+  return 'ms,mask,err,corr,L,R,seg\n' + rows.map(function (r) { return [r.ms, r.mask, r.err, r.corr, r.L, r.R, r.seg === null ? '' : r.seg].join(','); }).join('\n');
+}
+// Called once per run, on GO (whoever sent it). Telemetry always starts; the
+// camera only joins in if it's enabled and "Record this run" is checked.
+var runActive = false;   // a GO was seen and its STOPPED not yet
+function startRunCapture() {
+  runActive = true;
+  runId = new Date().toISOString().replace(/[:.]/g, '-');
+  runT0 = performance.now(); runTele = [];
+  sendLine('tele on', true);   // always: the car may have had it turned off by another tool
+  ser.tele = true; stopPoll();
+  if (camStream && $('cam-record').checked) camStartStills();
+}
+// Called once per run, on STOPPED/line-lost. Always uploads telemetry.csv if
+// any samples came in; also finishes the camera side if it was running.
+function finishRunCapture(reason) {
+  runActive = false;
+  var id = runId, tele = runTele.slice();
+  var cam = null;
+  if (camRecordingStills) {
+    cam = { hasVideo: !!camMime, videoFile: camMime ? ('video' + (camMime.indexOf('mp4') >= 0 ? '.mp4' : '.webm')) : null, stills: camStills.map(function (s) { return camStillName(s.ms); }) };
+    camFinishStills(reason);
+  }
+  var teleCsvText = id && tele.length ? teleCsv(tele) : null;
+  if (teleCsvText) uploadRunFile(id, 'telemetry.csv', new Blob([teleCsvText], { type: 'text/csv' }));
+  return recordRunLogEntry(id, cam, tele.length, teleCsvText);
+}
+var camStream = null, camRecordingStills = false;
+var camStillTimer = null, camCanvas = null, camCanvasCtx = null;
+var camStills = [], camRecorder = null, camChunks = [], camMime = null;
+function camEnable() {
+  $('cam-record').checked = true;
+  if (camStream) { toast('Camera already on'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Camera needs a secure page - open this from the bridge (https://.../dashboard), not as a local file.'); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+    camStream = s; $('cam-local').srcObject = s; $('cam-local-box').hidden = false;
+    if (!camCanvas) { camCanvas = document.createElement('canvas'); camCanvasCtx = camCanvas.getContext('2d'); }
+    toast('Camera enabled');
+    updateCamQuickButtons(); rpCamSync();
+    if (rp.state === 'running' && !camRecordingStills) camStartStills();
+  }, function (e) { toast('Camera blocked: ' + e.message + '. Allow it and try again.'); });
+}
+function updateCamQuickButtons() {
+  var on = !!camStream;
+  document.querySelectorAll('[data-cam-quick]').forEach(function (b) {
+    b.textContent = on ? 'Camera is on' : 'Enable camera for this run';
+    b.disabled = on;
+  });
+}
+// ---- stills + optional video, saved to the bridge for Claude, scoped to one run ----
+function camPickMime() {
+  var c = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+  if (!window.MediaRecorder) return null;
+  for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported(c[i])) return c[i];
+  return null;
+}
+function camStartStills() {
+  if (!camStream) return;
+  camRecordingStills = true;
+  camStills = []; camChunks = []; camMime = camPickMime();
+  if (camMime) {
+    try {
+      camRecorder = new MediaRecorder(camStream, { mimeType: camMime });
+      camRecorder.ondataavailable = function (e) { if (e.data && e.data.size) camChunks.push(e.data); };
+      camRecorder.start();
+    } catch (e) { camRecorder = null; camMime = null; }
+  }
+  if (!camCanvas) { camCanvas = document.createElement('canvas'); camCanvasCtx = camCanvas.getContext('2d'); }
+  camStillTimer = setInterval(camTakeStill, 400);
+  termAdd('--- camera: saving stills (run ' + runId + ') ---');
+}
+function camTakeStill() {
+  var v = $('cam-local'); if (!v.videoWidth) return;
+  camCanvas.width = v.videoWidth; camCanvas.height = v.videoHeight;
+  camCanvasCtx.drawImage(v, 0, 0, camCanvas.width, camCanvas.height);
+  var ms = Math.round(performance.now() - runT0);
+  camCanvas.toBlob(function (blob) { if (blob) camStills.push({ ms: ms, blob: blob }); }, 'image/jpeg', 0.7);
+}
+function camFinishStills(reason) {
+  if (!camRecordingStills) return;
+  camRecordingStills = false;
+  clearInterval(camStillTimer); camStillTimer = null;
+  var startedAtIso = new Date(Date.now() - (performance.now() - runT0)).toISOString();
+  if (camRecorder && camRecorder.state !== 'inactive') { camRecorder.onstop = function () { camUpload(reason, startedAtIso); }; camRecorder.stop(); }
+  else camUpload(reason, startedAtIso);
+}
+function camStillName(ms) { return 'still_' + String(ms).padStart(6, '0') + '.jpg'; }
+var uploadWarned = false;
+function uploadRunFile(id, name, blob) {
+  return fetch('/upload?run=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name), { method: 'POST', body: blob }).then(function (r) { return r.ok; }, function () { return false; })
+    .then(function (ok) {
+      if (!ok && !uploadWarned) { uploadWarned = true; toast('Could not save to the recordings folder (open this page from the bridge, https://.../dashboard, not a local file, for that). Downloads from this page still work.'); }
+      return ok;
+    });
+}
+function camUpload(reason, startedAtIso) {
+  var id = runId, theseStills = camStills.slice(), theseChunks = camChunks.slice(), mime = camMime;
+  var meta = { runId: id, startedAtIso: startedAtIso, stoppedReason: reason,
+    stills: theseStills.map(function (s) { return { ms: s.ms, file: camStillName(s.ms) }; }),
+    video: mime ? { file: 'video' + (mime.indexOf('mp4') >= 0 ? '.mp4' : '.webm'), mimeType: mime } : null };
+  // One at a time, not Promise.all - firing 20+ uploads at once (including a
+  // multi-MB video) over a slow/constrained link (e.g. Bluetooth PAN) just
+  // makes them all compete for the browser's handful of connection slots,
+  // and the whole batch can stall for minutes. meta.json goes last on
+  // purpose, so its presence on the bridge reliably means "this run is
+  // fully uploaded" - that's also what lets Claude poll for it.
+  var jobs = theseStills.map(function (s) { return { name: camStillName(s.ms), blob: s.blob }; });
+  if (mime && theseChunks.length) jobs.push({ name: meta.video.file, blob: new Blob(theseChunks, { type: mime }) });
+  jobs.push({ name: 'meta.json', blob: new Blob([JSON.stringify(meta)], { type: 'application/json' }) });
+  termAdd('--- camera: uploading ' + jobs.length + ' file(s) for run ' + id + ' (one at a time) ---');
+  var failed = 0, chain = Promise.resolve();
+  jobs.forEach(function (j) {
+    chain = chain.then(function () { return uploadRunFile(id, j.name, j.blob); }).then(function (ok) { if (!ok) failed++; });
+  });
+  chain.then(function () {
+    termAdd('--- camera: uploaded run ' + id + (failed ? ' (' + failed + ' of ' + jobs.length + ' failed)' : '') + ' ---');
+  });
+}
+// ---------------- Run popup: opened by every "Start run" button ----------------
+var rp = { state: 'idle', timer: null, dur: null, entryP: null, camHidden: false, kind: null, entry: null };
+var RP_PHONE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function openRunPop() {
+  if (!ser.open) { toast('Connect to the car first'); return false; }
+  ['rp-err', 'rp-corr', 'rp-l', 'rp-r'].forEach(function (id) { $(id).textContent = '-'; });
+  $('rp-msg').textContent = '';
+  $('rp-cam').hidden = !RP_PHONE;
+  rpCamSync();
+  rpSetState(ser.last && ser.last.running ? 'running' : 'starting');
+  if (!$('runpop').open) $('runpop').showModal();
+  return true;
+}
+function rpSetState(s, why) {
+  rp.state = s;
+  var chip = $('rp-chip');
+  if (s === 'starting') { chip.className = 'chip info'; chip.textContent = 'Starting'; }
+  else if (s === 'running') { chip.className = 'chip good'; chip.textContent = 'Running'; }
+  else { chip.className = 'chip ' + (why === 'line-lost' ? 'bad' : 'info'); chip.textContent = why === 'line-lost' ? 'Line lost' : 'Stopped'; }
+  chip.style.margin = '0';
+  $('rp-go').disabled = s !== 'stopped';
+  $('rp-verdict').hidden = s !== 'stopped' || rp.verdictDone || rp.kind !== 'normal';
+  $('rp-trim').hidden = s !== 'stopped' || rp.verdictDone || rp.kind !== 'trim';
+  clearInterval(rp.timer); rp.timer = null;
+  if (s === 'running') { rp.timer = setInterval(rpTick, 100); rpTick(); }
+  else if (s === 'starting') $('rp-time').textContent = '0.0 s';
+}
+function rpTick() { $('rp-time').textContent = ((performance.now() - runT0) / 1000).toFixed(1) + ' s'; }
+function rpOnGo() { rp.verdictDone = false; rp.entryP = null; rp.kind = null; rp.entry = null; $('rp-msg').textContent = ''; rpSetState('running'); }
+function rpOnStop(why, entryP) {
+  if (rp.state === 'stopped') return;
+  rp.dur = runT0 ? (performance.now() - runT0) / 1000 : null;
+  rp.entryP = entryP || null; rp.verdictDone = false; rp.kind = null; rp.entry = null;
+  rpSetState('stopped', why);
+  // The log is read automatically; once it is in, show the right question for this kind of run.
+  $('rp-msg').textContent = entryP ? 'Reading the run log from the car...' : '';
+  if (entryP) entryP.then(function (e) {
+    if (rp.entryP !== entryP) return;                      // a newer run took over
+    rp.entry = e || null;
+    var tr = e && e.sum && e.sum.trimRun;
+    rp.kind = tr && tr.ok ? 'trim' : 'normal';
+    if (tr && tr.ok) $('rp-trim-sum').textContent = 'Average steering ' + tr.avg + ' (aim: within 2). Trim ' + tr.from + ' -> ' + tr.to + ' (already saved on the car).';
+    $('rp-msg').textContent = !e || !e.text ? 'Could not read the log from the car - use "Read log from car" in the guide if you need it.' : (tr && !tr.ok ? 'Trim run did not get enough straight - trim unchanged.' : '');
+    rpSetState('stopped', why);
+  });
+  if (rp.dur !== null) $('rp-time').textContent = rp.dur.toFixed(1) + ' s';
+  $('rp-dur').textContent = rp.dur !== null ? 'Ran for ' + rp.dur.toFixed(1) + ' s.' : '';
+}
+function rpTele(t) {
+  $('rp-err').textContent = (t.err > 0 ? '+' : '') + t.err;
+  $('rp-corr').textContent = (t.corr > 0 ? '+' : '') + t.corr;
+  $('rp-l').textContent = t.L; $('rp-r').textContent = t.R;
+}
+function rpVerdict(fin) {
+  rp.verdictDone = true; $('rp-verdict').hidden = true;
+  $('rp-msg').textContent = 'Saving...';
+  var dur = rp.dur;
+  (rp.entryP || Promise.resolve(null)).then(function (e) {
+    var sum = e && e.sum, t = sum && sum.dur > 0 ? sum.dur : dur;
+    var key = sum ? 'run|' + runKey(sum) : 'pop|' + ((e && e.runId) || Date.now());
+    if (e) { e.finished = fin; lsSet(RUNLOG_STORE, runLog); renderRunLog(); }
+    if (fin) {
+      if (!(t > 0)) { $('rp-msg').textContent = 'Marked as finished, but no run time was measured, so no track time was added.'; return; }
+      addTime(t, 'run', sum ? 'speed ' + sum.speed + ', kp ' + sum.kp + ', kd ' + sum.kd : '', key);
+      $('rp-msg').textContent = 'Finished. Track time ' + fmtT(t) + ' s added.';
+    } else {
+      var before = times.length;
+      times = times.filter(function (x) { return x.key !== key; });
+      if (times.length !== before) { lsSet(TSTORE, times); renderTimes(); }
+      $('rp-msg').textContent = 'Marked as did not finish. No track time added.';
+    }
+  });
+}
+function rpTrimCount(count) {
+  var e = rp.entry, tr = e && e.sum && e.sum.trimRun;
+  rp.verdictDone = true; $('rp-trim').hidden = true;
+  if (!tr) return;
+  if (e) { e.counted = count; lsSet(RUNLOG_STORE, runLog); renderRunLog(); }
+  if (count) {
+    $('w-input').value = e.text; lastSec = 'w'; analyze(W);
+    if (canUse(W)) { useRun(W); $('rp-msg').textContent = 'Counted: added to the wheel guide. Trim is ' + tr.to + '.'; }
+    else $('rp-msg').textContent = 'Counted. Trim is ' + tr.to + '. (Start the wheel guide to have it track these runs.)';
+  } else {
+    sendLine('trim ' + tr.from).then(function () { return sleep(150); }).then(function () { return sendLine('save'); })
+      .then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+    $('rp-msg').textContent = 'Not counted. Trim put back to ' + tr.from + ' and saved.';
+  }
+}
+function rpCamSync() {
+  var on = !!camStream, show = on && !rp.camHidden, eye = $('rp-eye'), v = $('rp-video');
+  eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+  eye.setAttribute('aria-label', !on ? 'Turn on the camera' : (show ? 'Hide the camera view' : 'Show the camera view'));
+  $('rp-eye-t').textContent = !on ? 'Turn on camera' : (show ? 'Camera on' : 'Camera hidden');
+  v.hidden = !show;
+  if (show && v.srcObject !== camStream) v.srcObject = camStream;
+}
+function initRunPop() {
+  $('rp-close').addEventListener('click', function () { $('runpop').close(); });
+  $('runpop').addEventListener('close', function () { $('rp-video').srcObject = null; var t = $('toast'); if (t.parentNode !== document.body) document.body.appendChild(t); });
+  $('rp-go').addEventListener('click', function () {
+    rpSetState('starting');
+    sendLine('go').then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+  });
+  $('rp-stop').addEventListener('click', function () {
+    sendLine('stop').then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+  });
+  $('rp-eye').addEventListener('click', function () {
+    if (!camStream) { rp.camHidden = false; camEnable(); }
+    else { rp.camHidden = !rp.camHidden; rpCamSync(); }
+  });
+  $('runpop').addEventListener('click', function (e) {
+    var tc = e.target.closest('[data-trimcount]'); if (tc) { rpTrimCount(tc.getAttribute('data-trimcount') === '1'); return; }
+    var f = e.target.closest('[data-finished]'); if (f) rpVerdict(f.getAttribute('data-finished') === '1');
+  });
+}
+function saveConnPrefs() { lsSet('lf-conn-v1', { mode: $('c-mode').value, url: $('c-url').value }); }
+function updateModeUI() {
+  var bridge = $('c-mode').value === 'bridge';
+  $('c-url-wrap').hidden = !bridge; $('c-baud-wrap').hidden = bridge; $('c-bridge-help').hidden = !bridge;
+  if (!ser.open) $('c-note').textContent = bridge ? NOTE_BRIDGE_IDLE : NOTE_IDLE;
+}
+function initSerial() {
+  initDials();
+  $('cam-enable').addEventListener('click', camEnable);
+  initRunPop();
+  $('run-toggle').addEventListener('click', function () {
+    var running = ser.last && ser.last.running;
+    if (!running) openRunPop();
+    sendLine(running ? 'stop' : 'go').then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+  });
+  var hasSerial = ('serial' in navigator);
+  var connPrefs = lsGet('lf-conn-v1') || {};
+  if (connPrefs.mode === 'bridge' || !hasSerial) $('c-mode').value = 'bridge';
+  if (connPrefs.url) $('c-url').value = connPrefs.url;
+  else if (location.protocol === 'https:') $('c-url').value = 'wss://' + location.hostname + ':__WSS_PORT__';
+  updateModeUI();
+  $('c-mode').addEventListener('change', function () { saveConnPrefs(); updateModeUI(); });
+  $('c-url').addEventListener('change', saveConnPrefs);
+  if (!hasSerial) $('c-mode').querySelector('option[value=usb]').disabled = true;
+  $('c-connect').addEventListener('click', function () {
+    ser.autoUse = false;
+    if ($('c-mode').value === 'bridge') { ser.want = true; bridgeConnect(($('c-url').value || '').trim() || 'ws://localhost:8765'); }
+    else if (!hasSerial) { setConn('warn', 'Not supported here', 'This browser cannot talk to USB devices. Use Chrome or Edge, or switch to the Bluetooth bridge above.'); }
+    else serConnect(null);
+  });
+  $('c-disconnect').addEventListener('click', function () { disconnectCar(true); });
+  if (hasSerial) {
+    navigator.serial.addEventListener('connect', function (e) {
+      if ($('c-mode').value !== 'usb') return;
+      var port = e.target && e.target.open ? e.target : null;
+      if (!ser.want || ser.open) return;
+      setTimeout(function () {
+        if (port) tryAutoReconnect(port, 2);
+        else navigator.serial.getPorts().then(function (ps) { if (ps.length) tryAutoReconnect(ps[0], 2); });
+      }, 800);
+    });
+    navigator.serial.addEventListener('disconnect', function (e) { if (ser.mode === 'usb' && ser.open && (!e.target || e.target === ser.port)) serDisconnect(false); });
+    navigator.serial.getPorts().then(function (ps) {
+      if (ps.length === 1) { ser.known = ps[0]; if ($('c-mode').value === 'usb') $('c-connect').textContent = 'Reconnect to car'; }
+    }, function () {});
+  }
+  $('c-live').addEventListener('change', function () { startPoll(); });
+  function quick(e) { var b = e.target.closest('[data-q]'); if (b) sendLine(b.getAttribute('data-q')).then(function () { return sleep(150); }).then(function () { sendLine('status', true); }); }
+  $('quick').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (b) sendLine(b.getAttribute('data-q')); });
+  $('memrow').addEventListener('click', quick);
+  $('m-learn').addEventListener('click', function () {
+    var n = parseInt($('m-laps').value, 10);
+    if (isNaN(n) || n < 1 || n > 20) { toast('Laps must be 1 to 20'); return; }
+    sendLine('learn ' + n).then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+  });
+  // Tiles (speed/kp/kd/trim/delay/fast/look/laps/bars) are editable in place -
+  // tap one, type, Enter or tap away to send it. One delegated listener covers
+  // both tile groups, so it survives renderTiles() rebuilding their innerHTML.
+  function commitTileEdit(el) {
+    var key = el.getAttribute('data-set'), v = el.value.trim();
+    if (v === '' || isNaN(Number(v))) { toast('Enter a number'); return; }
+    sendLine(key + ' ' + v).then(function () { return sleep(150); }).then(function () { sendLine('status', true); });
+  }
+  $('dash').addEventListener('focusout', function (e) {
+    var el = e.target.closest && e.target.closest('input.tile-input'); if (el) commitTileEdit(el);
+  });
+  $('dash').addEventListener('keydown', function (e) {
+    var el = e.target.closest && e.target.closest('input.tile-input');
+    if (el && e.key === 'Enter') { e.preventDefault(); el.blur(); }
+  });
+  function sendBox() { var v = $('d-cmd').value.trim(); if (!v) return; sendLine(v); $('d-cmd').value = ''; }
+  $('d-send').addEventListener('click', sendBox);
+  $('d-cmd').addEventListener('keydown', function (e) { if (e.key === 'Enter') sendBox(); });
+  $('d-clear').addEventListener('click', function () { term = []; renderTerm(); });
+  document.addEventListener('click', function (e) {
+    var sc = e.target.closest('[data-sec]'); if (sc) lastSec = sc.getAttribute('data-sec');
+    var s = e.target.closest('[data-send]');
+    if (s) {
+      if (s.classList.contains('runbtn') && s.getAttribute('data-send') === 'go' && !openRunPop()) return;
+      sendLine(s.getAttribute('data-send')); return;
+    }
+    var a = e.target.closest('[data-sendall]'); if (a) { try { sendAll(JSON.parse(a.getAttribute('data-sendall'))); } catch (x) {} }
+    var cq = e.target.closest('[data-cam-quick]'); if (cq) camEnable();
+  });
+  // ---- motor test ----
+  var dpTimer = null, dpKey = null, lastKeySend = 0;
+  function pwm() { return parseInt($('dp-pwm').value, 10) || 120; }
+  $('dp-pwm').addEventListener('input', function () { $('dp-pwm-v').textContent = pwm(); });
+  function driveCmd(l, r, ms) { return 'drive ' + Math.round(l * pwm()) + ' ' + Math.round(r * pwm()) + ' ' + (ms || 400); }
+  function stopDrive() { clearInterval(dpTimer); dpTimer = null; sendLine('drive 0 0 50', true); }
+  $('dpad').addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('[data-drive]'); if (!b) return;
+    e.preventDefault(); var v = b.getAttribute('data-drive').split(',').map(Number);
+    if ($('dp-hold').checked) {
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+      sendLine(driveCmd(v[0], v[1], 400));
+      clearInterval(dpTimer); dpTimer = setInterval(function () { sendLine(driveCmd(v[0], v[1], 400), true); }, 200);
+    } else sendLine(driveCmd(v[0], v[1], 400));
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+    $('dpad').addEventListener(ev, function () { if (dpTimer) stopDrive(); });
+  });
+  $('dp-stop').addEventListener('click', function () { clearInterval(dpTimer); dpTimer = null; sendLine('stop'); });
+  var KEYMAP = { ArrowUp: [1, 1], ArrowDown: [-1, -1], ArrowLeft: [-1, 1], ArrowRight: [1, -1] };
+  document.addEventListener('keydown', function (e) {
+    if (!ser.open || !$('dp-keys').checked) return;
+    var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if (e.key === ' ') { e.preventDefault(); sendLine('stop'); return; }
+    var v = KEYMAP[e.key]; if (!v) return;
+    e.preventDefault(); var now = Date.now(); if (now - lastKeySend < 150) return; lastKeySend = now; dpKey = e.key;
+    sendLine(driveCmd(v[0], v[1], 300), true);
+  });
+  document.addEventListener('keyup', function (e) { if (dpKey && e.key === dpKey) { dpKey = null; sendLine('drive 0 0 50', true); } });
+  window.addEventListener('beforeunload', function () { stopPoll(); });
+}
+
+
+// ---------------- Analyze and use a pasted log (per section) ----------------
+function canUse(S) { return !!S.wiz && (S.id === 'w' ? S.wiz.stage === 'trim' : S.wiz.stage !== 'done'); }
+function analyze(S) {
+  var text = $(S.id + '-input').value, st = $(S.id + '-status');
+  if (!text.trim()) {
+    st.className = 'status'; st.textContent = 'Paste the output of the log command above.';
+    if (!S.current) { var ph = '<p class="note">Paste a log above to see it here.</p>'; $(S.id + '-facts').innerHTML = ph; $(S.id + '-chart').innerHTML = ph; }
+    return;
+  }
+  var r = parseLog(text);
+  if (!r) { st.className = 'status err'; st.textContent = 'Could not find a run. In the Serial Monitor type log, then copy everything from the line "LAST RUN:" down to the last row of numbers.'; return; }
+  S.current = r; st.className = 'status';
+  st.textContent = 'Read the last run in the box: ' + r.dur.toFixed(1) + ' s, speed ' + r.speed + ', trim ' + r.trim + (r.trimRun ? ', trim run' : '') + '.';
+  renderFacts(S, r); renderChart(S, r);
+  if (S === W) renderTrimCalc(r);
+  else {
+    renderNext(r);
+    if (r.period && !$('z-tu').dataset.touched) { $('z-ku').value = r.kp; $('z-tu').value = r.period; renderZn(); }
+  }
+}
+function render(S) { if (S === W) renderWheel(); else renderPid(); }
+function useRun(S) {
+  if (!canUse(S)) { toast('Start the guide first'); return; }
+  if (!S.current) { toast('Paste a log first'); return; }
+  var o = tuneStep(S.wiz, S.current);
+  var counted = o.st.lastKey === runKey(S.current) && S.wiz.lastKey !== o.st.lastKey;
+  S.wiz = o.st; S.lastV = o.v; saveWiz(S);
+  if (counted) { pushHist(S, S.current, 'guide run ' + S.wiz.runs); if (S === P) maybeTime(S.current); }
+  $(S.id + '-input').value = ''; analyze(S); render(S);
+  $(S.id + '-wiz').scrollIntoView();
+}
+function verdictHTML(v) {
+  if (!v) return '';
+  var lab = { good: 'Good', warn: 'Adjust', bad: 'Problem', info: 'Note' }[v.level];
+  return '<div class="verdict ' + v.level + '"><span class="chip ' + v.level + '">' + lab + '</span><h2>' + esc(v.title) + '</h2><p>' + esc(v.why) + '</p></div>';
+}
+function numOrNull(id) { var v = $(id).value.trim(); return v === '' ? null : parseFloat(v); }
+
+// ---------------- Wheel balancing guide ----------------
+function renderWheel() {
+  var S = W, w = S.wiz, el = $('w-wiz'), h = '';
+  $('w-use').disabled = !canUse(S);
+  if (!w) {
+    var base = P.wiz || { speed: 75, kp: 0.04, kd: 0.001 };
+    h += '<p>The car measures how hard it has to steer to hold a straight line, then corrects the trim itself. You need a straight stretch with room for about two seconds of travel.</p>';
+    h += '<div class="startform three"><div><label for="ws-speed">Speed to balance at</label><input id="ws-speed" type="number" step="1" min="40" max="255" value="' + base.speed + '"></div>' +
+      '<div><label for="ws-kp">kp for this run</label><input id="ws-kp" type="number" step="0.001" min="0.001" value="' + base.kp + '"></div>' +
+      '<div><label for="ws-kd">kd for this run</label><input id="ws-kd" type="number" step="0.0005" min="0" value="' + base.kd + '"></div></div>';
+    h += '<div class="row"><button type="button" class="primary" id="w-start">Start wheel balancing</button><button type="button" class="sendbtn" id="w-start-read">Fill from the car</button></div>';
+    h += '<p class="note" style="margin-top:8px">Already know your trim? Skip this part and type it in at the start of PID tuning.</p>';
+    el.innerHTML = h;
+    $('w-start').addEventListener('click', startWheel);
+    $('w-start-read').addEventListener('click', function () {
+      readStatus().then(function (p) { if (!p) { toast('The car did not answer'); return; } $('ws-speed').value = p.speed; $('ws-kp').value = p.kp; $('ws-kd').value = p.kd; toast('Filled in from the car'); });
+    });
+    return;
+  }
+  h += verdictHTML(S.lastV);
+  var ins = tuneInstructions(w);
+  if (w.stage !== 'trim') {
+    var fin = ['trim ' + w.trim, 'save'];
+    h += '<h2>Wheels balanced</h2><div class="final"><div><b>trim</b><span>' + w.trim + '</span></div><div><b>at speed</b><span>' + w.speed + '</span></div></div>';
+    h += '<p>Send these once while connected so the car keeps the trim.</p><div class="cmds">' + fin.map(function (c) { return cmdRow(c); }).join('') + '</div>' + sendAllBtn(fin);
+    h += '<div class="row" style="margin-top:12px"><button type="button" class="primary" id="w-topid">Continue to PID tuning</button><button type="button" id="w-reset">Balance again</button></div>';
+    h += '<p class="note" style="margin-top:8px">Trim depends on speed. If PID tuning ends at a much higher speed, balance again at that speed.</p>';
+    el.innerHTML = h;
+    $('w-topid').addEventListener('click', wheelsToPid);
+    $('w-reset').addEventListener('click', function () { W.wiz = null; W.lastV = null; saveWiz(W); renderWheel(); });
+    return;
+  }
+  h += '<h2>' + esc(ins.title) + '</h2><p>Send these one at a time<span class="sendbtn"> (or use Send all)</span>:</p><div class="cmds">' + ins.cmds.map(function (c) { return cmdRow(c); }).join('') + '</div>' + sendAllBtn(ins.cmds) + startRunBtn();
+  h += '<ol class="steps">' + ins.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+  h += '<p class="note">Then <span class="sendbtn">press "Read log from car" below, or </span>paste the log in the box below and press "Use this run in the guide". It is done when the average steering is within 2.</p>';
+  h += '<div class="strip"><b>Car settings the guide expects</b><span class="note"> Changed something yourself? Correct it here.</span><div class="fields">' +
+    '<div><label for="ww-speed">speed</label><input id="ww-speed" type="number" step="1" min="0" max="255" value="' + w.speed + '"></div>' +
+    '<div><label for="ww-kp">kp</label><input id="ww-kp" type="number" step="0.001" min="0" value="' + w.kp + '"></div>' +
+    '<div><label for="ww-kd">kd</label><input id="ww-kd" type="number" step="0.0005" min="0" value="' + w.kd + '"></div>' +
+    '<div><label for="ww-trim">trim (blank = unknown)</label><input id="ww-trim" type="number" step="1" min="-30" max="30" value="' + (w.trim === null ? '' : w.trim) + '"></div></div>' +
+    '<div class="row"><button type="button" id="ww-apply">Apply</button><button type="button" class="sendbtn" id="ww-read">Read from car</button></div></div>';
+  h += '<div class="row" style="margin-top:10px"><button type="button" class="sendbtn" id="w-readlog2">Read log from car and use it</button><button type="button" id="w-reset">Start over</button></div>';
+  el.innerHTML = h;
+  $('w-readlog2').addEventListener('click', function () { readLog(true, W); });
+  $('w-reset').addEventListener('click', function () { W.wiz = null; W.lastV = null; saveWiz(W); renderWheel(); });
+  $('ww-apply').addEventListener('click', function () {
+    var v = { speed: parseFloat($('ww-speed').value), kp: parseFloat($('ww-kp').value), kd: parseFloat($('ww-kd').value), trim: numOrNull('ww-trim') };
+    if (isNaN(v.speed) || isNaN(v.kp) || isNaN(v.kd) || v.kp <= 0 || v.kd < 0 || v.speed < 0 || v.speed > 255 || (v.trim !== null && (isNaN(v.trim) || v.trim < -30 || v.trim > 30))) { toast('Check the numbers'); return; }
+    W.wiz = setValues(W.wiz, v); W.lastV = { level: 'info', title: 'Settings updated', why: 'The guide now expects these settings.' }; saveWiz(W); renderWheel();
+  });
+  $('ww-read').addEventListener('click', function () {
+    readStatus().then(function (p) {
+      if (!p) { toast('The car did not answer'); return; }
+      W.wiz = setValues(W.wiz, { speed: p.speed, kp: p.kp, kd: p.kd, trim: p.trim });
+      W.lastV = { level: 'info', title: 'Matched to the car', why: 'Speed ' + p.speed + ', kp ' + p.kp + ', kd ' + p.kd + ', trim ' + p.trim + '.' }; saveWiz(W); renderWheel();
+    });
+  });
+}
+function startWheel() {
+  var sp = parseFloat($('ws-speed').value), kp = parseFloat($('ws-kp').value), kd = parseFloat($('ws-kd').value);
+  if (isNaN(sp) || isNaN(kp) || isNaN(kd) || sp < 40 || sp > 255 || kp <= 0 || kd < 0) { toast('Check the numbers'); return; }
+  W.wiz = newTune({ speed: Math.round(sp), kp: kp, kd: kd, target: Math.round(sp) }); W.lastV = null; saveWiz(W);
+  $('w-input').value = ''; analyze(W); renderWheel();
+}
+function wheelsToPid() {
+  var w = W.wiz; if (!w || w.stage === 'trim') return;
+  if (P.wiz) {
+    P.wiz = setValues(P.wiz, { trim: w.trim });
+    P.lastV = { level: 'info', title: 'Trim updated from wheel balancing', why: 'Trim ' + w.trim + ' (balanced at speed ' + w.speed + ') is now part of the settings the guide expects.' };
+  } else {
+    P.wiz = newTune({ speed: w.speed, kp: w.kp, kd: w.kd, target: Math.max(120, w.speed), trim: w.trim, stage: 'kp' });
+    P.lastV = { level: 'info', title: 'Starting from your balanced wheels', why: 'Trim ' + w.trim + ' is part of every command below.' };
+  }
+  saveWiz(P); renderPid(); $('pid').scrollIntoView();
+}
+
+// ---------------- PID tuning guide ----------------
+var PID_STAGES = ['kp', 'kd', 'speed', 'map', 'done'];
+function renderPid() {
+  var S = P, wiz = S.wiz, idx = wiz ? PID_STAGES.indexOf(wiz.stage) : -1, el = $('p-wiz'), h = '';
+  $('p-use').disabled = !canUse(S);
+  var pills = '<ol class="stages" id="p-stages">' + PID_STAGES.map(function (s, i) {
+    var c = 'stage' + (wiz && i < idx ? ' done' : '') + (i === idx ? ' cur' : '');
+    return '<li><button type="button" class="' + c + '" data-pstage="' + s + '"' + (i === idx ? ' aria-current="step"' : '') + ' title="Jump to this stage">' + (i + 1) + '. ' + esc(STAGE_LABEL[s]) + '</button></li>';
+  }).join('') + '</ol>';
+  if (!wiz) {
+    var wt = W.wiz && W.wiz.stage !== 'trim' ? W.wiz.trim : null;
+    h += pills + '<p>Start with where the car is now. Already found a good kp? Pick the stage to start at.' + (wt !== null ? ' Trim ' + wt + ' comes from wheel balancing.' : '') + '</p>';
+    h += '<div class="startform">' +
+      '<div><label for="ps-speed">Speed to tune at</label><input id="ps-speed" type="number" step="1" min="40" max="255" value="' + (W.wiz ? W.wiz.speed : 75) + '"></div>' +
+      '<div><label for="ps-kp">Starting kp</label><input id="ps-kp" type="number" step="0.001" min="0.001" value="' + (W.wiz ? W.wiz.kp : 0.04) + '"></div>' +
+      '<div><label for="ps-kd">Starting kd</label><input id="ps-kd" type="number" step="0.0005" min="0" value="' + (W.wiz ? W.wiz.kd : 0.001) + '"></div>' +
+      '<div><label for="ps-target">Target speed</label><input id="ps-target" type="number" step="1" min="40" max="255" value="120"></div>' +
+      '<div><label for="ps-stage">Start at stage</label><select id="ps-stage">' + PID_STAGES.filter(function (s) { return s !== 'done'; }).map(function (s, i) { return '<option value="' + s + '">' + (i + 1) + '. ' + esc(STAGE_LABEL[s]) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label for="ps-trim">Trim now (blank = unknown)</label><input id="ps-trim" type="number" step="1" min="-30" max="30" value="' + (wt === null ? '' : wt) + '"></div>' +
+      '<div><label for="ps-bars">Bars in one lap (for the map)</label><input id="ps-bars" type="number" step="1" min="1" max="40" placeholder="count them"></div></div>';
+    h += '<div class="row"><button type="button" class="primary" id="p-start">Start tuning</button><button type="button" class="sendbtn" id="p-start-read">Fill from the car</button></div>';
+    h += '<p class="note" style="margin-top:8px">Raise the target speed later if the car handles it.</p>';
+    el.innerHTML = h; $('p-start').addEventListener('click', startPid);
+    $('p-start-read').addEventListener('click', function () {
+      readStatus().then(function (p) {
+        if (!p) { toast('The car did not answer'); return; }
+        if (p.speed !== undefined) $('ps-speed').value = p.speed;
+        if (p.kp !== undefined) $('ps-kp').value = p.kp;
+        if (p.kd !== undefined) $('ps-kd').value = p.kd;
+        if (p.trim !== undefined) $('ps-trim').value = p.trim;
+        if (p.bars !== undefined && !$('ps-bars').value) $('ps-bars').value = p.bars;
+        toast('Filled in from the car');
+      });
+    });
+    return;
+  }
+  h += pills + verdictHTML(S.lastV);
+  var ins = tuneInstructions(wiz);
+  if (wiz.stage === 'done') {
+    h += '<h2>Your settings</h2><div class="final"><div><b>speed</b><span>' + wiz.speed + '</span></div><div><b>kp</b><span>' + wiz.kp + '</span></div><div><b>kd</b><span>' + wiz.kd + '</span></div><div><b>ki</b><span>0</span></div><div><b>trim</b><span>' + (wiz.trim === null ? 'unchanged' : wiz.trim) + '</span></div>' + (wiz.mapUsed ? '<div><b>fast</b><span>' + wiz.fastGood + '</span></div><div><b>look</b><span>' + (wiz.goodLook || wiz.look) + '</span></div><div><b>bars</b><span>' + wiz.bars + '</span></div><div><b>laps</b><span>' + wiz.laps + '</span></div>' : '') + '</div>';
+    h += '<p>Send these once while connected so the car keeps them, and write them down.</p><div class="cmds">' + ins.cmds.map(function (c) { return cmdRow(c); }).join('') + '</div>' + sendAllBtn(ins.cmds);
+    h += '<p class="note">' + (wiz.mapUsed ? 'The map is saved on the car and <code>bootmode mem</code> loads it at power-up. Start from the same spot every time.' : 'Track memory did not help, so these settings leave it off.') + ' Trim was balanced at a different speed than this one? Balance the wheels again at speed ' + wiz.speed + ' first.</p>';
+    h += '<div class="row"><button type="button" id="p-rebal">Re-balance wheels at speed ' + wiz.speed + '</button></div>';
+  } else {
+    h += '<h2>' + esc(ins.title) + '</h2><p>Send these one at a time<span class="sendbtn"> (or use Send all)</span>:</p><div class="cmds">' + ins.cmds.map(function (c) { return cmdRow(c); }).join('') + '</div>' + sendAllBtn(ins.cmds) + startRunBtn();
+    h += '<ol class="steps">' + ins.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+    h += '<p class="note">Then <span class="sendbtn">press "Read log from car" below, or </span>paste the log in the box below and press "Use this run in the guide".</p>';
+  }
+  var mapF = (wiz.stage === 'map' || wiz.stage === 'done') ?
+    '<div><label for="pw-bars">bars per lap</label><input id="pw-bars" type="number" step="1" min="1" max="40" value="' + (wiz.bars || '') + '"></div>' +
+    '<div><label for="pw-laps">laps to learn</label><input id="pw-laps" type="number" step="1" min="1" max="20" value="' + wiz.laps + '"></div>' +
+    '<div><label for="pw-fast">fast</label><input id="pw-fast" type="number" step="1" min="0" max="255" value="' + (wiz.fast === null ? '' : wiz.fast) + '"></div>' +
+    '<div><label for="pw-look">look</label><input id="pw-look" type="number" step="1" min="0" max="10" value="' + wiz.look + '"></div>' : '';
+  h += '<div class="strip"><b>Car settings the guide expects</b><span class="note"> Changed something yourself? Correct it here.</span><div class="fields">' +
+    '<div><label for="pw-speed">speed</label><input id="pw-speed" type="number" step="1" min="0" max="255" value="' + wiz.speed + '"></div>' +
+    '<div><label for="pw-kp">kp</label><input id="pw-kp" type="number" step="0.001" min="0" value="' + wiz.kp + '"></div>' +
+    '<div><label for="pw-kd">kd</label><input id="pw-kd" type="number" step="0.0005" min="0" value="' + wiz.kd + '"></div>' +
+    '<div><label for="pw-trim">trim (blank = unknown)</label><input id="pw-trim" type="number" step="1" min="-30" max="30" value="' + (wiz.trim === null ? '' : wiz.trim) + '"></div>' + mapF + '</div>' +
+    '<div class="row"><button type="button" id="pw-apply">Apply</button><button type="button" class="sendbtn" id="pw-read">Read from car</button></div></div>';
+  h += '<div class="row" style="margin-top:10px">' + (wiz.stage !== 'done' ? '<button type="button" id="p-skip">Skip this stage</button><button type="button" class="sendbtn" id="p-readlog2">Read log from car and use it</button>' : '') + '<button type="button" id="p-reset">Start over</button></div>';
+  el.innerHTML = h;
+  if ($('p-skip')) $('p-skip').addEventListener('click', function () { var from = P.wiz.stage; P.wiz = skipStage(P.wiz); P.lastV = { level: 'info', title: 'Skipped: ' + STAGE_LABEL[from], why: 'Moved on without tuning that part. Check the car settings below match what the car really has.' }; saveWiz(P); renderPid(); });
+  if ($('p-readlog2')) $('p-readlog2').addEventListener('click', function () { readLog(true, P); });
+  if ($('p-rebal')) $('p-rebal').addEventListener('click', function () {
+    var x = P.wiz;
+    W.wiz = newTune({ speed: x.speed, kp: x.kp, kd: x.kd, target: x.speed, trim: x.trim });
+    W.lastV = { level: 'info', title: 'Balancing again at speed ' + x.speed, why: 'These are the PID settings from the tuning guide.' }; saveWiz(W); renderWheel(); $('wheels').scrollIntoView();
+  });
+  $('pw-apply').addEventListener('click', function () {
+    var v = { speed: parseFloat($('pw-speed').value), kp: parseFloat($('pw-kp').value), kd: parseFloat($('pw-kd').value), trim: numOrNull('pw-trim') };
+    if (isNaN(v.speed) || isNaN(v.kp) || isNaN(v.kd) || v.kp <= 0 || v.kd < 0 || v.speed < 0 || v.speed > 255 || (v.trim !== null && (isNaN(v.trim) || v.trim < -30 || v.trim > 30))) { toast('Check the numbers'); return; }
+    if ($('pw-bars')) {
+      v.bars = numOrNull('pw-bars'); v.laps = parseFloat($('pw-laps').value); v.look = parseFloat($('pw-look').value);
+      var fv = $('pw-fast').value.trim(); if (fv !== '') v.fast = parseFloat(fv);
+      if ((v.bars !== null && (isNaN(v.bars) || v.bars < 1 || v.bars > 40)) || isNaN(v.laps) || isNaN(v.look)) { toast('Check the map numbers'); return; }
+    }
+    P.wiz = setValues(P.wiz, v); P.lastV = { level: 'info', title: 'Settings updated', why: 'The guide now expects these settings. The commands below match them.' }; saveWiz(P); renderPid();
+  });
+  $('pw-read').addEventListener('click', function () {
+    readStatus().then(function (p) {
+      if (!p) { toast('The car did not answer'); return; }
+      var sv = { speed: p.speed, kp: p.kp, kd: p.kd, trim: p.trim };
+      if (P.wiz.stage === 'map' || P.wiz.stage === 'done') { if (p.bars) sv.bars = p.bars; if (p.laps) sv.laps = p.laps; if (p.look !== undefined) sv.look = p.look; if (p.fast) sv.fast = p.fast; }
+      P.wiz = setValues(P.wiz, sv);
+      P.lastV = { level: 'info', title: 'Matched to the car', why: 'Speed ' + p.speed + ', kp ' + p.kp + ', kd ' + p.kd + ', trim ' + p.trim + ' (what the car reports now).' }; saveWiz(P); renderPid();
+    });
+  });
+  $('p-reset').addEventListener('click', function () { P.wiz = null; P.lastV = null; saveWiz(P); renderPid(); });
+}
+function jumpPid(stage) {
+  if (!P.wiz) { var sel = $('ps-stage'); if (sel && stage !== 'done') { sel.value = stage; toast('Will start at: ' + STAGE_LABEL[stage]); } return; }
+  if (stage === P.wiz.stage) return;
+  P.wiz = jumpTo(P.wiz, stage);
+  P.lastV = { level: 'info', title: 'Jumped to: ' + STAGE_LABEL[stage], why: 'Skipped straight here. Check the car settings below match the car, and press Apply or Read from car if not.' };
+  saveWiz(P); renderPid();
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-pstage]'); if (b) jumpPid(b.getAttribute('data-pstage')); });
+function startPid() {
+  var sp = parseFloat($('ps-speed').value), kp = parseFloat($('ps-kp').value), kd = parseFloat($('ps-kd').value), tg = parseFloat($('ps-target').value);
+  var trim = numOrNull('ps-trim'), stage = $('ps-stage').value, bars = numOrNull('ps-bars');
+  if (isNaN(sp) || isNaN(kp) || isNaN(kd) || isNaN(tg) || sp < 40 || sp > 255 || kp <= 0 || kd < 0 || tg < sp) { toast('Check the starting numbers: target speed cannot be below speed'); return; }
+  if (trim !== null && (isNaN(trim) || trim < -30 || trim > 30)) { toast('Trim must be between -30 and 30'); return; }
+  if (bars !== null) { bars = Math.round(bars); if (isNaN(bars) || bars < 1 || bars > 40) { toast('Bars must be 1 to 40'); return; } }
+  P.wiz = newTune({ speed: Math.round(sp), kp: kp, kd: kd, target: Math.round(tg), trim: trim === null ? null : Math.round(trim), stage: stage, bars: bars });
+  P.lastV = stage === 'kp' ? null : { level: 'info', title: 'Starting at: ' + STAGE_LABEL[stage], why: 'Earlier stages are skipped. ' + (trim === null ? 'Trim is left as it is on the car.' : 'Trim ' + Math.round(trim) + ' will be sent with the settings.') };
+  saveWiz(P); $('p-input').value = ''; analyze(P); renderPid();
+}
+
+// ---------------- Saved data panel ----------------
+var wipeArmed = false;
+function renderDataStatus() {
+  var el = $('data-status'); if (!el) return;
+  var how = { db: 'in this browser\'s database', local: 'in browser storage (the database was not available)', none: 'nowhere: this browser is blocking storage, so use Save backup file' }[dbMode];
+  el.textContent = 'Saved ' + how + ': ' + times.length + ' track times, ' + W.runs.length + ' wheel runs, ' + P.runs.length + ' PID runs' + (dbLastSave ? '. Last saved ' + dbLastSave + '.' : '.');
+}
+function backupObj() {
+  var data = {}; DB_KEYS.forEach(function (k) { if (dbCache[k] !== undefined) data[k] = dbCache[k]; });
+  return { app: 'line-follower-workbench', version: 1, saved: new Date().toISOString(), data: data };
+}
+function backupText() { return JSON.stringify(backupObj(), null, 1); }
+function reloadFromStore() {
+  var t = lsGet(TSTORE); times = t || []; renderTimes();
+  [W, P].forEach(function (S) { S.runs = lsGet(S.hstore) || []; renderHist(S); if (!S.wiz) loadWiz(S); });
+  renderWheel(); renderPid(); renderDataStatus();
+  loadRunLog(); renderRunLog();
+}
+function importBackup(text) {
+  var o; try { o = JSON.parse(text); } catch (e) { return 'That is not a backup file (it could not be read).'; }
+  if (!o || o.app !== 'line-follower-workbench' || !o.data) return 'That file is not a Line Follower Workbench backup.';
+  var d = o.data, addedT = 0, addedR = 0;
+  if (Array.isArray(d[TSTORE])) {
+    var cur = lsGet(TSTORE) || [];
+    d[TSTORE].forEach(function (x) { if (x && x.t > 0 && !cur.some(function (y) { return y.t === x.t && y.label === x.label && y.at === x.at && y.src === x.src; })) { cur.push(x); addedT++; } });
+    lsSet(TSTORE, cur);
+  }
+  [W, P].forEach(function (S) {
+    if (Array.isArray(d[S.hstore])) {
+      var h = lsGet(S.hstore) || [];
+      d[S.hstore].forEach(function (e) { if (e && typeof e.speed === 'number' && !h.some(function (x) { return sameEntry(x, e); })) { h.push(e); addedR++; } });
+      lsSet(S.hstore, h);
+    }
+    if (d[S.wstore] && d[S.wstore].st && !lsGet(S.wstore)) lsSet(S.wstore, d[S.wstore]);
+  });
+  if (d['lf-prefs-v1'] && !lsGet('lf-prefs-v1')) lsSet('lf-prefs-v1', d['lf-prefs-v1']);
+  reloadFromStore();
+  return 'Loaded: ' + addedT + ' new times and ' + addedR + ' new runs added.';
+}
+function savePrefs() { lsSet('lf-prefs-v1', { seeded: true, ttAuto: $('tt-auto').checked, cAuto: $('c-auto').checked, baud: $('c-baud').value }); }
+function initData() {
+  var pr = lsGet('lf-prefs-v1');
+  if (pr) { $('tt-auto').checked = pr.ttAuto !== false; $('c-auto').checked = pr.cAuto !== false; if (pr.baud) $('c-baud').value = pr.baud; }
+  ['tt-auto', 'c-auto', 'c-baud'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
+  renderDataStatus();
+  $('d-save').addEventListener('click', function () {
+    var name = 'line-follower-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    try {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' })); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); $('d-msg').textContent = 'Backup file ' + name + ' sent to your downloads. If nothing downloaded, use Copy backup text instead.';
+    } catch (e) { $('d-msg').textContent = 'This window blocks downloads. Use Copy backup text instead.'; }
+  });
+  $('d-copy').addEventListener('click', function () { copyText(backupText()); $('d-msg').textContent = 'Backup text copied. Paste it into a message or a file to keep it.'; });
+  $('d-load').addEventListener('click', function () { $('d-file').click(); });
+  $('d-file').addEventListener('change', function () {
+    var f = $('d-file').files[0]; if (!f) return;
+    var rd = new FileReader(); rd.onload = function () { $('d-msg').textContent = importBackup(String(rd.result)); }; rd.onerror = function () { $('d-msg').textContent = 'Could not read that file.'; }; rd.readAsText(f); $('d-file').value = '';
+  });
+  $('d-loadtext').addEventListener('click', function () { var t = $('d-paste').value.trim(); if (!t) { toast('Paste the backup text first'); return; } $('d-msg').textContent = importBackup(t); });
+  $('d-wipe').addEventListener('click', function () {
+    if (!wipeArmed) { wipeArmed = true; $('d-wipe').textContent = 'Press again to erase everything'; $('d-msg').textContent = 'This clears all times, runs and guide progress in this browser. Save a backup first if you want them.'; setTimeout(function () { wipeArmed = false; $('d-wipe').textContent = 'Erase everything'; }, 6000); return; }
+    wipeArmed = false; $('d-wipe').textContent = 'Erase everything';
+    DB_KEYS.forEach(function (k) { delete dbCache[k]; try { localStorage.removeItem(k); } catch (e) {} if (dbConn) { try { dbConn.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} } });
+    times = []; W.runs = []; P.runs = []; W.wiz = null; P.wiz = null; W.lastV = null; P.lastV = null;
+    renderTimes(); renderHist(W); renderHist(P); renderWheel(); renderPid(); savePrefs(); renderDataStatus(); $('d-msg').textContent = 'Everything was erased.';
+  });
+}
+
+// ---------------- Start up ----------------
+function initSection(S) {
+  var id = S.id;
+  var saved = lsGet(S.hstore);
+  if (saved && saved.length) S.runs = saved;
+  else if (S === W && !(lsGet('lf-prefs-v1') || {}).seeded) { S.runs = [entry(parseLog(SAMPLE_RUN1), 'your 13:06 run'), entry(parseLog(SAMPLE_RUN2), 'your 13:09 run')]; lsSet(S.hstore, S.runs); lsSet('lf-prefs-v1', { seeded: true }); }
+  loadWiz(S); renderHist(S);
+  $(id + '-input').addEventListener('input', function () { analyze(S); });
+  $(id + '-use').addEventListener('click', function () { useRun(S); });
+  $(id + '-clear').addEventListener('click', function () { $(id + '-input').value = ''; $(id + '-input').focus(); analyze(S); });
+  $(id + '-readlog').addEventListener('click', function () { lastSec = id; readLog(false, S); });
+  $(id + '-add').addEventListener('click', function () {
+    if (!S.current) { toast('Paste a log first'); return; }
+    if (!pushHist(S, S.current, 'added ' + nowHM())) { toast('That run is already in the history'); return; }
+    if (S === P) maybeTime(S.current);
+    toast('Added to history');
+  });
+  $(id + '-histclear').addEventListener('click', function () { S.runs = []; lsSet(S.hstore, S.runs); renderHist(S); });
+  $(id + '-histcopy').addEventListener('click', function () { copyText(histTsv(S)); });
+}
+function init() {
+  initTimes();
+  initSection(W); initSection(P);
+  renderZn(); renderWheel(); renderPid(); analyze(W); analyze(P);
+  ['t-avg', 't-speed', 't-trim'].forEach(function (id) { $(id).addEventListener('input', calcTrim); });
+  ['z-ku', 'z-tu'].forEach(function (id) { $(id).addEventListener('input', function () { $('z-tu').dataset.touched = '1'; renderZn(); }); });
+  $('t-use').addEventListener('input', function () { $('t-use').dataset.touched = '1'; if (trimCalc !== null) $('t-calc').textContent = 'Calculated: ' + (trimCalc > 0 ? '+' : '') + trimCalc + '  (you typed over it)'; });
+  $('t-usebtn').addEventListener('click', useTrim);
+  $('t-reset').addEventListener('click', function () { $('t-use').dataset.touched = ''; calcTrim(); });
+  $('t-copy').addEventListener('click', function () { var v = parseFloat($('t-use').value); if (isNaN(v)) { toast('Nothing to copy yet'); return; } copyText('trim ' + Math.round(v)); });
+  calcTrim();
+  $('c-note').textContent = NOTE_IDLE;
+  initData();
+  loadRunLog(); renderRunLog();
+  $('runlog-list').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-runlog-del]');
+    if (d) {
+      var i = Number(d.getAttribute('data-runlog-del')), r = runLog[i];
+      if (r && confirm('Delete the ' + r.at + ' run from the log? This cannot be undone.')) {
+        var key = runLogKey(r);
+        var dels = mergeKeyLists(lsGet(RUNLOG_DEL), [key]);
+        persistLocal(RUNLOG_DEL, dels);
+        runLog = runLog.filter(function (x) { return runLogKey(x) !== key; });
+        lsSet(RUNLOG_STORE, runLog); renderRunLog();
+      }
+      return;
+    }
+    var b = e.target.closest('[data-runlog]'); if (b) toggleRunlogMedia(Number(b.getAttribute('data-runlog')));
+  });
+  initSerial();
+}
+dbLoad().then(init);
+
+</script>
+</body>
+</html>

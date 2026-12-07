@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Line Follower - Phone</title>
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0f14; color: #e8eef5; font: 16px/1.4 -apple-system, system-ui, sans-serif; }
+body { padding: 10px 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 100vh; }
+h1 { font-size: 17px; margin: 2px 0; font-weight: 600; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; padding: 3px 9px; border-radius: 99px; }
+.chip.info { background: #1e3a5f; color: #8ec5ff; }
+.chip.good { background: #16412a; color: #7be3a0; }
+.chip.warn { background: #4a3a12; color: #ffd27a; }
+.chip.bad  { background: #4a1f1f; color: #ff9a9a; }
+.videowrap { position: relative; width: 100%; aspect-ratio: 3/4; background: #000; border-radius: 10px; overflow: hidden; }
+video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rec-dot { position: absolute; top: 10px; left: 10px; display: none; align-items: center; gap: 6px; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+.rec-dot.on { display: flex; }
+.rec-dot i { width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.elapsed { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 99px; font: 600 14px/1 ui-monospace, monospace; display: none; }
+.elapsed.on { display: block; }
+button { font: inherit; font-weight: 700; border: none; border-radius: 12px; padding: 18px; cursor: pointer; }
+.big { font-size: 22px; width: 100%; background: #1a7a3d; color: #fff; }
+.big.recording { background: #b4271f; }
+.big:disabled { opacity: .5; }
+.status { font-size: 13px; color: #9fb0c0; min-height: 36px; white-space: pre-wrap; }
+.status .err { color: #ff9a9a; }
+.term { font: 12px/1.4 ui-monospace, monospace; background: #11161d; border-radius: 8px; padding: 8px 10px; max-height: 90px; overflow-y: auto; color: #9fb0c0; }
+.row { display: flex; gap: 8px; }
+.row button.secondary { flex: 1; background: #1c2733; color: #cfe0ef; font-size: 14px; padding: 12px; }
+</style>
+</head>
+<body>
+<div class="row" style="justify-content:space-between;align-items:center">
+  <h1>Line Follower</h1>
+  <span class="chip info" id="conn">Connecting...</span>
+</div>
+<div class="videowrap">
+  <video id="preview" autoplay muted playsinline></video>
+  <div class="rec-dot" id="recdot"><i></i> REC</div>
+  <div class="elapsed" id="elapsed">0.0s</div>
+</div>
+<button type="button" class="big" id="main-btn" disabled>Starting camera...</button>
+<div class="row">
+  <button type="button" class="secondary" id="stop-car-btn">Stop car only</button>
+  <button type="button" class="secondary" id="cam-retry-btn" hidden>Enable camera</button>
+</div>
+<div class="status" id="status"></div>
+<div class="term" id="term"></div>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+// ---- camera ----
+var stream = null, canvas = document.createElement('canvas'), ctx = null;
+function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('This browser cannot access the camera here (needs a secure page - that\'s what the https:// + the certificate step are for).', true);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+    stream = s;
+    $('preview').srcObject = s;
+    $('cam-retry-btn').hidden = true;
+    refreshMainBtn();
+  }, function (e) {
+    setStatus('Camera blocked: ' + e.message + '. Tap "Enable camera" and allow it.', true);
+    $('cam-retry-btn').hidden = false;
+  });
+}
+
+// ---- websocket to the bridge (same protocol workbench.html uses) ----
+var ws = null, wsOpen = false, carConnected = false;
+function wsUrl() { return 'wss://' + location.hostname + ':__WSS_PORT__'; }
+function connect() {
+  try { ws = new WebSocket(wsUrl()); } catch (e) { setConn('bad', 'Bad URL'); return; }
+  ws.onopen = function () { setConn('info', 'Bridge up'); };
+  ws.onmessage = function (ev) {
+    var obj; try { obj = JSON.parse(ev.data); } catch (e) { return; }
+    if (obj.type === 'conn') {
+      carConnected = !!obj.open; wsOpen = true;
+      setConn(carConnected ? 'good' : 'warn', carConnected ? 'Car connected' : 'Bridge up, car not connected');
+      refreshMainBtn();
+    } else if (obj.type === 'line') {
+      termAdd(obj.data);
+      if (recording && /STOPPED|Line lost/i.test(obj.data)) stopRun('telemetry');
+    } else if (obj.type === 'error') {
+      termAdd('! ' + obj.why);
+    }
+  };
+  ws.onclose = function () { wsOpen = false; carConnected = false; setConn('bad', 'Disconnected - retrying'); refreshMainBtn(); setTimeout(connect, 1500); };
+  ws.onerror = function () {};
+}
+function send(cmd) { if (ws && wsOpen) { try { ws.send(JSON.stringify({ type: 'send', data: cmd })); } catch (e) {} } }
+function setConn(level, text) { var c = $('conn'); c.className = 'chip ' + level; c.textContent = text; }
+var term = [];
+function termAdd(l) { term.push(l); if (term.length > 30) term.shift(); $('term').textContent = term.join('\n'); $('term').scrollTop = 1e9; }
+function setStatus(msg, isErr) { $('status').innerHTML = isErr ? '<span class="err">' + esc(msg) + '</span>' : esc(msg); }
+function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]; }); }
+
+// ---- record + go ----
+var recording = false, runId = null, t0 = 0, stills = [], recorder = null, chunks = [], videoMime = null;
+var snapTimer = null, elapsedTimer = null, safetyTimer = null;
+
+function pickMime() {
+  var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+  if (!window.MediaRecorder) return null;
+  for (var i = 0; i < cands.length; i++) if (MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  return null;
+}
+function startRun() {
+  if (!stream) { setStatus('Camera is not ready yet.', true); return; }
+  runId = new Date().toISOString().replace(/[:.]/g, '-');
+  t0 = performance.now();
+  stills = []; chunks = []; recording = true;
+  videoMime = pickMime();
+  if (videoMime) {
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: videoMime });
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.start();
+    } catch (e) { recorder = null; videoMime = null; }
+  }
+  if (!canvas.width) { canvas.width = 480; canvas.height = 640; ctx = canvas.getContext('2d'); }
+  snapTimer = setInterval(takeSnapshot, 400);
+  elapsedTimer = setInterval(function () { $('elapsed').textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's'; }, 100);
+  safetyTimer = setTimeout(function () { if (recording) stopRun('timeout'); }, 60000);
+  $('recdot').classList.add('on'); $('elapsed').classList.add('on');
+  send('go');
+  refreshMainBtn();
+  setStatus('Recording. Will stop automatically if the car stops or loses the line, or after 60s.');
+}
+function takeSnapshot() {
+  var v = $('preview');
+  if (!v.videoWidth) return;
+  canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+  var ms = Math.round(performance.now() - t0);
+  canvas.toBlob(function (blob) { if (blob) stills.push({ ms: ms, blob: blob }); }, 'image/jpeg', 0.7);
+}
+function stopRun(reason) {
+  if (!recording) return;
+  recording = false;
+  clearInterval(snapTimer); clearInterval(elapsedTimer); clearTimeout(safetyTimer);
+  $('recdot').classList.remove('on'); $('elapsed').classList.remove('on');
+  send('stop');
+  refreshMainBtn();
+  var startedAtIso = new Date(Date.now() - (performance.now() - t0)).toISOString();
+  if (recorder && recorder.state !== 'inactive') {
+    recorder.onstop = function () { upload(reason, startedAtIso); };
+    recorder.stop();
+  } else {
+    upload(reason, startedAtIso);
+  }
+}
+function upload(reason, startedAtIso) {
+  setStatus('Uploading...');
+  var id = runId, theseStills = stills.slice(), theseChunks = chunks.slice(), mime = videoMime;
+  var meta = { runId: id, startedAtIso: startedAtIso, stoppedReason: reason, stills: theseStills.map(function (s) { return { ms: s.ms, file: stillName(s.ms) }; }), video: mime ? { file: 'video' + extFor(mime), mimeType: mime } : null };
+  var tasks = [];
+  if (mime && theseChunks.length) tasks.push(putFile(id, 'video' + extFor(mime), new Blob(theseChunks, { type: mime })));
+  theseStills.forEach(function (s) { tasks.push(putFile(id, stillName(s.ms), s.blob)); });
+  tasks.push(putFile(id, 'meta.json', new Blob([JSON.stringify(meta)], { type: 'application/json' })));
+  var done = 0, total = tasks.length, failed = 0;
+  tasks.forEach(function (t) { t.then(function (ok) { done++; if (!ok) failed++; if (done === total) finish(); }); });
+  function finish() {
+    setStatus(failed ? ('Uploaded with ' + failed + ' failure(s) out of ' + total + '.') : ('Uploaded ' + total + ' file(s) for run ' + id + '.'));
+  }
+}
+function stillName(ms) { return 'still_' + String(ms).padStart(6, '0') + '.jpg'; }
+function extFor(mime) { return mime.indexOf('mp4') >= 0 ? '.mp4' : '.webm'; }
+function putFile(id, name, blob) {
+  return fetch('/upload?run=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name), { method: 'POST', body: blob })
+    .then(function (r) { return r.ok; }, function () { return false; });
+}
+
+function refreshMainBtn() {
+  var b = $('main-btn');
+  if (!stream) { b.disabled = true; b.textContent = 'Starting camera...'; b.classList.remove('recording'); return; }
+  if (!wsOpen) { b.disabled = true; b.textContent = 'Waiting for bridge...'; b.classList.remove('recording'); return; }
+  b.disabled = false;
+  if (recording) { b.textContent = 'STOP'; b.classList.add('recording'); }
+  else { b.textContent = carConnected ? 'RECORD + GO' : 'RECORD + GO (car not connected)'; b.classList.remove('recording'); }
+}
+$('main-btn').addEventListener('click', function () { recording ? stopRun('manual') : startRun(); });
+$('stop-car-btn').addEventListener('click', function () { send('stop'); });
+$('cam-retry-btn').addEventListener('click', startCamera);
+
+startCamera();
+connect();
+refreshMainBtn();
+</script>
+</body>
+</html>

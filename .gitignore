@@ -1,0 +1,11 @@
+# Personal run data and phone recordings written by the bridge
+bridge/guide_state.json
+bridge/guide_state*.json
+bridge/recordings/
+bridge/archive*/
+# Self-signed TLS cert + PRIVATE key the bridge generates on first start
+*.pem
+__pycache__/
+*.pyc
+*.bak*
+*:Zone.Identifier
