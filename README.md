@@ -12,6 +12,39 @@ bluetooth-tests/     HC-05 test sketches
 .claude/skills/      Claude Code skill
 ```
 
+## Uploading and running the sketch
+
+**Upload** with the Arduino IDE: open `line_follower_pid/line_follower_pid.ino`, then set
+Board to **Arduino Nano** and Processor to **ATmega328P (Old Bootloader)**. Most clone Nanos
+need the old bootloader. If the upload fails with `not in sync`, try the other option. Close
+the Serial Monitor and stop the bridge first, because they hold the port. The HC-05 can stay
+plugged in.
+
+**First check:** open the Serial Monitor at **9600 baud** with **Newline** line ending.
+- `status` shows the settings.
+- `sensors` shows the sensors. Each `#` is a sensor that sees the line. If the line reads
+  backwards, use `invert`.
+- `drive 150 150 500` should turn both wheels forward. If one spins backwards, swap that
+  motor's wires.
+
+**Settings:** type `save` to keep settings in EEPROM. Our car's settings:
+`speed 255`, `kp 0.1`, `ki 0`, `kd 0.002`, `trim -6`, `slow 0`, `save`. On a new car, start
+lower with `speed 125`, `kp 0.125`, `kd 0.001`, `trim 0`. Then put it on a straight and run
+`autotrim` + `go` twice, and raise the speed from there.
+
+**Run switch** (a switch between D7 and GND):
+- **Close it:** the car counts down (`delay`, default 5 s) while the LED blinks fast, so you
+  have time to unplug USB and put it down. Then it drives, and the LED stays on.
+- **Open it:** this cancels the countdown, or stops the car.
+- If the switch is already closed at power-up, the car does **not** start. Open it, then
+  close it.
+
+You can also type `go` and `stop` over USB or Bluetooth (from the dashboard), which works
+whatever position the switch is in. The car stops by itself if it loses the line for 1.5 s
+or is picked up. After a run, `log` shows a summary: time, why it stopped, and how well it
+tracked. Power the Nano from the battery as well, not just USB, or it turns off when you
+unplug the cable.
+
 ## Bluetooth control and the bridge
 
 The car reads text commands (`go`, `stop`, `status`, `kp 0.1`, ...) at 9600 baud from USB
