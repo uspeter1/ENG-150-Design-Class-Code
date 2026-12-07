@@ -13,11 +13,11 @@
     Commands are taken from both USB and Bluetooth - just don't type on both at the same instant.
 
   Run switch: one switch/button between D7 and GND (no resistor).
-    Closing it starts a countdown ("delay", default 5 s - time to unplug the USB
-    cable); when it reaches zero the car runs. Opening the switch cancels the
-    countdown, or stops the car. The onboard LED (D13) blinks fast during the
-    countdown and stays on while the car runs. A switch that is already closed
-    at power-up does NOT start the car: open it, then close it. "go" starts
+    Every flip (either direction) toggles: if the car is stopped it starts a
+    countdown ("delay", default 5 s - time to unplug the USB cable), then runs;
+    a flip during the countdown cancels it; a flip while moving stops the car.
+    The onboard LED (D13) blinks fast during the countdown and stays on while
+    the car runs. The position at power-up does nothing by itself. "go" starts
     immediately and ignores the switch, including an armed "autotrim" or
     "straight" run (the switch still works too, for standalone use with no
     computer or phone at all); "stop" always stops.
@@ -1365,10 +1365,10 @@ void beginArmedRun(const __FlashStringHelper *normalMsg) {
 }
 
 // ---------------- Run switch ----------------
-// Debounced. Closing it starts the countdown (cfg.startDelay seconds, time to
-// unplug the USB cable), then the car runs. Opening it cancels the countdown or
-// stops a run that the switch started. Only a change counts, so a switch that is
-// already closed at power-up does nothing until it is opened and closed again.
+// Debounced toggle: every flip, in either direction, does the next thing. Stopped:
+// start the countdown (cfg.startDelay seconds, time to unplug the USB cable), then
+// the car runs. Counting down: cancel. Running: stop (any run, however it started).
+// Only a change counts: the position at power-up does nothing by itself.
 // Still fully supported for standalone use, but 'go' (e.g. from the phone or
 // the workbench over Bluetooth) does the exact same thing and needs no switch.
 void startSwitchRun() {
@@ -1386,26 +1386,24 @@ void pollSwitch() {
   if (r != raw) { raw = r; changedMs = millis(); }
   if (stable != raw && millis() - changedMs >= SWITCH_DEBOUNCE_MS) {
     stable = raw;
-    if (stable && !running && !countingDown) {
-      if (cfg.startDelay == 0) {
-        startSwitchRun();
-      } else {
-        countingDown = true;
-        countdownMs = millis();
-        Serial.print(F("SWITCH ON - starting in ")); Serial.print(cfg.startDelay);
-        Serial.println(F(" s. Unplug USB now. (Open the switch to cancel.)"));
-      }
-    } else if (!stable) {
-      if (countingDown) {
-        countingDown = false;
-        Serial.println(F("Countdown cancelled."));
-      } else if (running) {                     // switch off stops any run, however it started
-        stopWhy = 2;
-        running = false;
-        switchRun = false;
-        stopMotors();
-        Serial.println(F("SWITCH OFF - STOPPED"));
-      }
+    // Toggle: ANY flip (either direction) stops the car if it is moving, cancels a
+    // countdown, or otherwise starts the countdown.
+    if (running) {                              // stops any run, however it started
+      stopWhy = 2;
+      running = false;
+      switchRun = false;
+      stopMotors();
+      Serial.println(F("SWITCH - STOPPED"));
+    } else if (countingDown) {
+      countingDown = false;
+      Serial.println(F("Countdown cancelled."));
+    } else if (cfg.startDelay == 0) {
+      startSwitchRun();
+    } else {
+      countingDown = true;
+      countdownMs = millis();
+      Serial.print(F("SWITCH - starting in ")); Serial.print(cfg.startDelay);
+      Serial.println(F(" s. Unplug USB now. (Flip again to cancel.)"));
     }
   }
   if (countingDown && millis() - countdownMs >= (unsigned long)cfg.startDelay * 1000UL) startSwitchRun();

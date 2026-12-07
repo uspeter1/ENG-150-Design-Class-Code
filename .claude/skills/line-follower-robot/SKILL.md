@@ -68,7 +68,7 @@ bootmode=off  delay=6 s
 a real car move.** Before sending one, confirm the user has the car on the track (or on blocks)
 and is ready to catch it, unless they already told you to go ahead for this session. `stop`
 always works. The car also stops by itself when the line is lost for `lost` ms (default 1500),
-when it is picked up (all sensors dark for 0.6 s), or when the run switch opens. Settings
+when it is picked up (all sensors dark for 0.6 s), or when the run switch is flipped (every flip toggles: stopped -> countdown -> running -> stopped). Settings
 commands are refused while it runs ("Stop first."), so `stop` before changing them.
 
 ## Commands
@@ -90,7 +90,7 @@ All commands are case-insensitive, one per line. The ones you'll use most:
 | `drive L R [ms]` | Raw wheel PWM test (max 2000 ms). Both positive = forward |
 | `straight [sec]` | Sensor-free straight run at speed + trim, to check the trim by eye (then `go`) |
 | `lost <ms> [grace]` | Line-lost stop time / shortest dropout that gets logged |
-| `delay <0-30>` | Countdown after the run switch closes |
+| `delay <0-30>` | Countdown after a switch flip starts a run |
 | `bootmode off/learn/mem`, `save`, `load` | Power-up behavior / EEPROM |
 | `diamond left/on/off`, `diamond confirm <ms>`, `diamond after <n>` | See "Track features" |
 | `split`, `patch`, `curve on/off`, `steer inner/both` | Line-reading options. All default on/inner |

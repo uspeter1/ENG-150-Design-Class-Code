@@ -42,16 +42,14 @@ step-by-step PID tuning guide and keeps a history of your runs.
   plugging in, so you can change a setting, run, read `log`, and adjust again, all from
   the track. Bluetooth doesn't reset the car.
 
-**Run switch** (a switch between D7 and GND):
-- **Close it:** the car counts down (`delay`, default 5 s) while the LED blinks fast, so you
-  have time to unplug USB and put it down. Then it drives, and the LED stays on.
-- **Open it:** this cancels the countdown, or stops the car. That includes a run started
-  with `go`.
-- If the switch is already closed at power-up, the car does **not** start. Open it, then
-  close it.
+**Run switch** (a switch between D7 and GND). Every flip, in either direction, toggles the car:
+- **Stopped:** a flip starts the countdown (`delay`, default 5 s) while the LED blinks fast,
+  so you have time to unplug USB and put the car down. Then it drives, and the LED stays on.
+- **Counting down:** a flip cancels.
+- **Moving:** a flip stops the car. That includes a run started with `go`.
 
-You can also type `go` and `stop` over USB or Bluetooth (from the dashboard), which works
-whatever position the switch is in. `go` starts the car immediately, with no countdown. The car stops by itself if it loses the line for 1.5 s
+You can also type `go` and `stop` over USB or Bluetooth (from the dashboard), whatever
+position the switch is in. `go` starts the car immediately, with no countdown. The car stops by itself if it loses the line for 1.5 s
 or is picked up. After a run, `log` shows a summary: time, why it stopped, and how well it
 tracked. Power the Nano from the battery as well, not just USB, or it turns off when you
 unplug the cable.
