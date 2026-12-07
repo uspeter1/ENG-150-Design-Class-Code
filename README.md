@@ -32,6 +32,16 @@ plugged in.
 lower with `speed 125`, `kp 0.125`, `kd 0.001`, `trim 0`. Then put it on a straight and run
 `autotrim` + `go` twice, and raise the speed from there.
 
+**Tuning over USB or Bluetooth:** every command works the same way over either link. You
+can type commands into a terminal, or use the dashboard (`workbench.html`), which has a
+step-by-step PID tuning guide and keeps a history of your runs.
+- **USB:** the Serial Monitor, or the dashboard with *Connect via: USB (direct)* (Chrome or
+  Edge). The cable has to come off before the car drives. Opening the USB port resets the
+  Nano, so settings you haven't saved are lost.
+- **Bluetooth:** the dashboard or `ws_client.py` through the bridge (below). Nothing needs
+  plugging in, so you can change a setting, run, read `log`, and adjust again, all from
+  the track. Bluetooth doesn't reset the car.
+
 **Run switch** (a switch between D7 and GND):
 - **Close it:** the car counts down (`delay`, default 5 s) while the LED blinks fast, so you
   have time to unplug USB and put it down. Then it drives, and the LED stays on.
