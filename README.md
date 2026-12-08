@@ -9,6 +9,7 @@ line_follower_pid/   car sketch
 motor_sensor_test/   simple USB test console for motors and sensors
 bridge/              Bluetooth bridge + command-line client
 workbench.html       dashboard
+AGENT_START.md       start here for Claude Code
 .claude/skills/      Claude Code skill
 ```
 
