@@ -9,7 +9,6 @@ line_follower_pid/   car sketch
 motor_sensor_test/   simple USB test console for motors and sensors
 bridge/              Bluetooth bridge + command-line client
 workbench.html       dashboard
-bluetooth-tests/     HC-05 test sketches
 .claude/skills/      Claude Code skill
 ```
 
