@@ -6,11 +6,25 @@ same code that runs on our car. The full command list is in the comment at the t
 
 ```
 line_follower_pid/   car sketch
+motor_sensor_test/   simple USB test console for motors and sensors
 bridge/              Bluetooth bridge + command-line client
 workbench.html       dashboard
 bluetooth-tests/     HC-05 test sketches
 .claude/skills/      Claude Code skill
 ```
+
+## Testing motors and sensors first
+
+`motor_sensor_test/motor_sensor_test.ino` is a small test program. It's the easiest way to
+check a new car's wiring before dealing with PID, Bluetooth or the dashboard. Upload it,
+open the Serial Monitor (9600 baud, Newline), and type:
+- `watch` to see the sensors live as you slide the car over the line.
+- `enable` then `speed 150` to spin both wheels forward. Use `stop` to stop them.
+- `left on`, `rfwd`, `lspeed 120` and so on to test each motor on its own.
+- `help` for the rest.
+
+The motors start disabled. It only works over USB (not Bluetooth), and it doesn't touch
+the line follower's saved settings. Upload `line_follower_pid` again when you're done.
 
 ## Uploading and running the sketch
 
